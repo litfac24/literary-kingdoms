@@ -8,12 +8,15 @@ import { SORTING_QUESTIONS } from './data/sorting'
 import { examUnlocked, isUnlocked, quotesForBook, unlockHint, bookProgressPercent } from './game/state'
 import { curvePoints, MAX_LEVEL } from './game/xp'
 import type { ClubId, ExamId, LibraryTab, PersonsTab, Screen } from './types'
+import { mailboxContinuity, unreadLetterCount } from './data/letters'
 import { GameProvider, useGame } from './ui/GameContext'
 import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
+import { MailboxScreen } from './ui/Mailbox'
 
 const NAV: { id: Screen; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'persons', label: 'Persons' },
+  { id: 'mailbox', label: 'Mailbox' },
   { id: 'library', label: 'Library' },
   { id: 'lyceum', label: 'Lyceum' },
   { id: 'clubs', label: 'Clubs' },
@@ -23,6 +26,7 @@ const NAV: { id: Screen; label: string }[] = [
 const SCREEN_TITLE: Record<Screen, string> = {
   home: 'Your Journey',
   persons: 'Persons',
+  mailbox: 'Mailbox',
   library: 'Library',
   lyceum: 'Lyceum',
   clubs: 'Clubs',
@@ -99,6 +103,7 @@ function AppShell() {
           <>
             {screen === 'home' && <HomeScreen />}
             {screen === 'persons' && <PersonsScreen />}
+            {screen === 'mailbox' && <MailboxScreen />}
             {screen === 'library' && <LibraryScreen />}
             {screen === 'lyceum' && <LyceumScreen />}
             {screen === 'clubs' && <ClubsScreen />}
@@ -121,6 +126,9 @@ function AppShell() {
           >
             <NavIcon name={item.id} />
             <span>{item.label}</span>
+            {item.id === 'mailbox' && unreadLetterCount(state) > 0 && (
+              <i className="mail-count">{unreadLetterCount(state)}</i>
+            )}
           </button>
         ))}
       </nav>
@@ -199,6 +207,19 @@ function HomeScreen() {
       )}
 
       {club && <MentorReading clubId={club.id} />}
+
+      <button type="button" className="panel mail-banner" onClick={() => setScreen('mailbox')}>
+        <span className="wax-seal seal-professor" aria-hidden="true" />
+        <span>
+          <strong>Mailbox</strong>
+          <small>
+            {unreadLetterCount(state) > 0
+              ? `${unreadLetterCount(state)} unread ${unreadLetterCount(state) === 1 ? 'letter' : 'letters'}`
+              : 'No unread letters'}
+          </small>
+        </span>
+        {unreadLetterCount(state) > 0 && <i className="mail-count">{unreadLetterCount(state)}</i>}
+      </button>
 
       <section className="panel">
         <header className="panel-head">
@@ -417,6 +438,7 @@ function PersonsScreen() {
                     <div className="person-art">
                       <Portrait src={card.portrait} name={card.name} />
                       <span className="lv-chip">Lv. {card.canonicalLevel}</span>
+                      {(state.bonds[card.id] ?? 0) > 0 && <span className="bond-chip">Bond Lv. {state.bonds[card.id]}</span>}
                       {club && (
                         <span className="club-chip">
                           <ClubInsignia clubId={club.id} size={22} title={club.name} />
@@ -460,6 +482,9 @@ function PersonsScreen() {
                     <div className="person-art">
                       {unlocked ? <Portrait src={card.portrait} name={card.name} /> : <div className="locked-art">🔒</div>}
                       <span className="lv-chip">Lv. {card.canonicalLevel}</span>
+                      {unlocked && (state.bonds[card.id] ?? 0) > 0 && (
+                        <span className="bond-chip">Bond Lv. {state.bonds[card.id]}</span>
+                      )}
                       <span className="rarity-chip">{card.rarity}</span>
                     </div>
                     <div className="person-body">
@@ -624,6 +649,7 @@ function ProfileView({ cardId }: { cardId: string }) {
         <div className="profile-art">
           <Portrait src={card.portrait} name={card.name} />
           <span className="lv-chip">Lv. {card.canonicalLevel}</span>
+          <span className="bond-chip">Bond Lv. {state.bonds[card.id] ?? 0}</span>
           <span className="rarity-chip">{card.rarity}</span>
           <Stars value={progress.stars} />
         </div>
@@ -811,7 +837,8 @@ function LevelsScreen() {
     { key: 'exams', label: 'Lyceum Exams', value: state.xpBySource.exams, color: '#4ea3ff' },
     { key: 'cards', label: 'Trump Cards', value: state.xpBySource.cards, color: '#3dcc7a' },
     { key: 'visits', label: 'First Visits', value: state.xpBySource.visits ?? 0, color: '#ffb86b' },
-  ].filter((item) => item.value > 0 || (item.key !== 'cards' && item.key !== 'visits'))
+    { key: 'mailbox', label: 'Mailbox', value: state.xpBySource.mailbox ?? 0, color: '#e7b7c8' },
+  ].filter((item) => item.value > 0 || (item.key !== 'cards' && item.key !== 'visits' && item.key !== 'mailbox'))
   const sourceTotal = Math.max(
     1,
     sources.reduce((sum, item) => sum + item.value, 0),
@@ -1196,7 +1223,9 @@ function VisitModal({ cardId }: { cardId: string }) {
     ? topic.id === 'club'
       ? `${topic.reply} ${clubAdvice(state.clubId)}`
       : topic.reply
-    : greetingFor(cardId, state.clubId)
+    : [mailboxContinuity(cardId, state.letters ?? {}, state.clubId), greetingFor(cardId, state.clubId)]
+        .filter(Boolean)
+        .join(' ')
   const visited = (state.visitedCardIds ?? []).includes(cardId)
 
   return (

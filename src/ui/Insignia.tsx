@@ -108,6 +108,14 @@ export function NavIcon({ name }: { name: string }) {
       </svg>
     )
   }
+  if (name === 'mailbox') {
+    return (
+      <svg {...props}>
+        <path d="M4 7.5h16v10H4z" />
+        <path d="m4 8 8 6 8-6" />
+      </svg>
+    )
+  }
   if (name === 'clubs') {
     return (
       <svg {...props}>

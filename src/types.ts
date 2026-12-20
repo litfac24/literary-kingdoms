@@ -1,4 +1,4 @@
-export type Screen = 'home' | 'persons' | 'library' | 'lyceum' | 'clubs' | 'levels'
+export type Screen = 'home' | 'persons' | 'mailbox' | 'library' | 'lyceum' | 'clubs' | 'levels'
 
 export type ClubId = 'cipher' | 'echo' | 'scales' | 'loom'
 
@@ -14,7 +14,17 @@ export type LibraryTab = 'recent' | 'completed' | 'reading' | 'mentor'
 
 export type ExamId = 'prelim' | 'midterm' | 'final'
 
-export type XpSource = 'books' | 'quotes' | 'exams' | 'cards' | 'visits'
+export type XpSource = 'books' | 'quotes' | 'exams' | 'cards' | 'visits' | 'mailbox'
+
+export type MailboxTab = 'unread' | 'awaiting' | 'archive' | 'commonplace'
+
+export type MailSenderFilter = 'all' | 'professors' | 'authors'
+
+export type LetterKind = 'translation' | 'opinion' | 'episode' | 'quote' | 'missing'
+
+export type LetterStatus = 'unread' | 'read' | 'replied'
+
+export type SpoilerTag = 'No Spoilers' | 'Opening Ch.' | 'Act I–III'
 
 export type UnlockRule =
   | { type: 'starter' }
@@ -136,6 +146,23 @@ export interface ToastItem {
   tone: 'xp' | 'quote' | 'card' | 'level' | 'club'
 }
 
+export interface LetterProgress {
+  status: LetterStatus
+  replyId?: string
+  replyText?: string
+  followUp?: string
+}
+
+export interface CommonplaceEntry {
+  id: string
+  letterId: string
+  quote: string
+  author: string
+  work: string
+  note: string
+  savedAt: number
+}
+
 export interface GameState {
   version: 1
   demo: 'play' | 'starter' | 'preview'
@@ -153,6 +180,9 @@ export interface GameState {
   xpBySource: Record<XpSource, number>
   starXp: number
   visitedCardIds: string[]
+  letters: Record<string, LetterProgress>
+  commonplace: CommonplaceEntry[]
+  bonds: Record<string, number>
 }
 
 export interface DerivedProgress {

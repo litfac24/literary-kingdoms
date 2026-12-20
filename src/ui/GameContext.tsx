@@ -7,11 +7,16 @@ import {
   createStarterState,
   deriveProgress,
   ensureCatalog,
+  openLetter,
   refreshUnlocks,
+  replyToLetter,
   setActiveCard,
+  toggleCommonplace,
+  updateCommonplaceNote,
   upgradeCard,
   visitCard,
 } from '../game/state'
+import { followUpFor, letterById } from '../data/letters'
 import { clearState, loadState, saveState } from '../game/storage'
 import type { ClubId, DerivedProgress, ExamId, GameState, Screen, ToastItem } from '../types'
 
@@ -39,6 +44,10 @@ interface GameContextValue {
   finishExam: (exam: ExamId, score: number, total: number) => { passed: boolean; earnedToken: boolean }
   upgrade: (cardId: string) => void
   activateCard: (cardId: string) => void
+  openMailboxLetter: (letterId: string) => void
+  answerLetter: (letterId: string, replyId: string, replyText: string) => void
+  toggleSavedQuote: (letterId: string) => void
+  saveCommonplaceNote: (entryId: string, note: string) => void
   loadStarter: () => void
   loadPreview: () => void
   resetGame: () => void
@@ -128,6 +137,35 @@ export function GameProvider({ children }: { children: ReactNode }) {
         pushToasts(result.toasts)
       },
       activateCard: (cardId) => setState(setActiveCard(state, cardId)),
+      openMailboxLetter: (letterId) => setState(openLetter(state, letterId)),
+      answerLetter: (letterId, replyId, replyText) => {
+        const letter = letterById(letterId, state.clubId)
+        if (!letter) return
+        const result = replyToLetter(
+          state,
+          letterId,
+          replyId,
+          replyText,
+          followUpFor(letterId, replyId, replyText, state.clubId),
+          letter.senderId,
+          letter.xp,
+        )
+        setState(result.state)
+        pushToasts(result.toasts)
+      },
+      toggleSavedQuote: (letterId) => {
+        const letter = letterById(letterId, state.clubId)
+        if (!letter) return
+        setState(
+          toggleCommonplace(state, {
+            letterId,
+            quote: letter.quote.text,
+            author: letter.quote.author,
+            work: letter.quote.work,
+          }),
+        )
+      },
+      saveCommonplaceNote: (entryId, note) => setState(updateCommonplaceNote(state, entryId, note)),
       loadStarter: () => {
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')

@@ -77,9 +77,12 @@ export function createStarterState(): GameState {
       midterm: emptyExam(),
       final: emptyExam(),
     },
-    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0, visits: 0 },
+    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0, visits: 0, mailbox: 0 },
     starXp: 40,
     visitedCardIds: [],
+    letters: {},
+    commonplace: [],
+    bonds: {},
   }
 }
 
@@ -126,9 +129,12 @@ export function createPreviewState(): GameState {
       midterm: { bestScore: 12, attempts: 1, passed: true, lastScore: 12 },
       final: emptyExam(),
     },
-    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0, visits: 0 },
+    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0, visits: 0, mailbox: 0 },
     starXp: 1860,
     visitedCardIds: [],
+    letters: {},
+    commonplace: [],
+    bonds: {},
   }
 }
 
@@ -315,12 +321,16 @@ export function ensureCatalog(state: GameState): GameState {
     ...state,
     cards,
     visitedCardIds: state.visitedCardIds ?? [],
+    letters: state.letters ?? {},
+    commonplace: state.commonplace ?? [],
+    bonds: state.bonds ?? {},
     xpBySource: {
       books: state.xpBySource?.books ?? 0,
       quotes: state.xpBySource?.quotes ?? 0,
       exams: state.xpBySource?.exams ?? 0,
       cards: state.xpBySource?.cards ?? 0,
       visits: state.xpBySource?.visits ?? 0,
+      mailbox: state.xpBySource?.mailbox ?? 0,
     },
   }
 }
@@ -413,6 +423,88 @@ export function upgradeCard(state: GameState, cardId: string): { state: GameStat
 export function setActiveCard(state: GameState, cardId: string): GameState {
   if (!state.cards[cardId]?.unlocked) return state
   return { ...state, activeCardId: cardId, demo: 'play' }
+}
+
+export function openLetter(state: GameState, letterId: string): GameState {
+  const current = state.letters[letterId]
+  if (current?.status === 'read' || current?.status === 'replied') return state
+  return {
+    ...state,
+    letters: {
+      ...state.letters,
+      [letterId]: { status: 'read' },
+    },
+  }
+}
+
+export function replyToLetter(
+  state: GameState,
+  letterId: string,
+  replyId: string,
+  replyText: string,
+  followUp: string,
+  senderId: string,
+  xp: number,
+): { state: GameState; toasts: ToastItem[] } {
+  const current = state.letters[letterId]
+  if (current?.status === 'replied') return { state, toasts: [] }
+  const beforeLevel = levelFromXp(state.xp).level
+  let next: GameState = {
+    ...state,
+    demo: 'play',
+    letters: {
+      ...state.letters,
+      [letterId]: {
+        status: 'replied',
+        replyId,
+        replyText: replyText.trim(),
+        followUp,
+      },
+    },
+    bonds: {
+      ...state.bonds,
+      [senderId]: (state.bonds[senderId] ?? 0) + 1,
+    },
+  }
+  next = addXp(next, xp, 'mailbox')
+  const toasts: ToastItem[] = [toast('Letter answered', `+${xp} XP · +1 Bond`, 'xp')]
+  const afterLevel = levelFromXp(next.xp).level
+  if (afterLevel > beforeLevel) {
+    toasts.push(toast(`Level ${afterLevel}`, rankForLevel(afterLevel).rankName, 'level'))
+  }
+  return { state: next, toasts }
+}
+
+export function toggleCommonplace(
+  state: GameState,
+  entry: { letterId: string; quote: string; author: string; work: string },
+): GameState {
+  const existing = state.commonplace.find((item) => item.letterId === entry.letterId)
+  if (existing) {
+    return { ...state, commonplace: state.commonplace.filter((item) => item.letterId !== entry.letterId) }
+  }
+  return {
+    ...state,
+    commonplace: [
+      ...state.commonplace,
+      {
+        id: `${entry.letterId}-${Date.now()}`,
+        letterId: entry.letterId,
+        quote: entry.quote,
+        author: entry.author,
+        work: entry.work,
+        note: '',
+        savedAt: Date.now(),
+      },
+    ],
+  }
+}
+
+export function updateCommonplaceNote(state: GameState, entryId: string, note: string): GameState {
+  return {
+    ...state,
+    commonplace: state.commonplace.map((item) => (item.id === entryId ? { ...item, note } : item)),
+  }
 }
 
 export function examUnlocked(state: GameState, exam: ExamId): boolean {
