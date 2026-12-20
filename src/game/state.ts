@@ -1,4 +1,5 @@
 import { BOOKS, BOOK_BY_ID, CARDS, CARD_BY_ID, QUOTE_BY_ID } from '../data/catalog'
+import { CLUB_BY_ID } from '../data/clubs'
 import type {
   BookDef,
   CardDef,
@@ -169,6 +170,8 @@ export function isUnlocked(state: GameState, rule: UnlockRule): boolean {
       const pages = state.books[rule.bookId]?.pagesRead ?? 0
       return pages >= (rule.pages ?? 1)
     }
+    case 'club':
+      return state.clubId === rule.clubId
     case 'any':
       return rule.rules.some((item) => isUnlocked(state, item))
     default:
@@ -191,6 +194,8 @@ export function unlockHint(rule: UnlockRule): string {
       return `Unlock ${rule.count} linked quotes`
     case 'book':
       return `Read ${rule.pages ?? 1} pages of ${BOOK_BY_ID[rule.bookId].title}`
+    case 'club':
+      return `Join ${CLUB_BY_ID[rule.clubId].name}`
     case 'any':
       return rule.rules.map(unlockHint).join(' or ')
     default:
@@ -292,11 +297,26 @@ export function collectPage(state: GameState, bookId: string): { state: GameStat
   return { state: refreshed.state, toasts: [...toasts, ...refreshed.toasts] }
 }
 
+export function ensureCatalog(state: GameState): GameState {
+  const cards = { ...state.cards }
+  for (const card of CARDS) {
+    if (!cards[card.id]) {
+      cards[card.id] = {
+        unlocked: card.unlock.type === 'always',
+        level: card.kind === 'professor' ? 40 : 1,
+        stars: card.kind === 'professor' ? 5 : 0,
+      }
+    }
+  }
+  return { ...state, cards }
+}
+
 export function assignClub(state: GameState, clubId: ClubId): { state: GameState; toasts: ToastItem[] } {
   const next = { ...state, clubId, demo: 'play' as const }
+  const refreshed = refreshUnlocks(next)
   return {
-    state: next,
-    toasts: [toast('The Talking Quill has spoken', 'Your club is chosen', 'club')],
+    state: refreshed.state,
+    toasts: [toast('The Talking Quill has spoken', 'Your club is chosen', 'club'), ...refreshed.toasts],
   }
 }
 

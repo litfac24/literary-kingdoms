@@ -6,6 +6,7 @@ import {
   createPreviewState,
   createStarterState,
   deriveProgress,
+  ensureCatalog,
   refreshUnlocks,
   setActiveCard,
   upgradeCard,
@@ -43,7 +44,7 @@ const GameContext = createContext<GameContextValue | null>(null)
 
 function bootState(): GameState {
   const loaded = loadState()
-  if (loaded) return refreshUnlocks(loaded).state
+  if (loaded) return refreshUnlocks(ensureCatalog(loaded)).state
   return refreshUnlocks(createStarterState()).state
 }
 

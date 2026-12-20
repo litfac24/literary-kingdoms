@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { BOOKS, BOOK_BY_ID, CARD_BY_ID, CARDS, QUOTE_BY_ID } from './data/catalog'
 import { CLUB_BY_ID, CLUBS, SAMPLE_STANDINGS } from './data/clubs'
+import { mentorPicks } from './data/recommendations'
 import { examPassMark, examQuestionCount, examTimeLimit, shuffleQuestions } from './data/questions'
 import { SORTING_QUESTIONS } from './data/sorting'
 import { examUnlocked, isUnlocked, quotesForBook, unlockHint, bookProgressPercent } from './game/state'
 import { curvePoints, MAX_LEVEL } from './game/xp'
 import type { ClubId, ExamId, LibraryTab, PersonsTab, Screen } from './types'
 import { GameProvider, useGame } from './ui/GameContext'
-import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars } from './ui/Insignia'
+import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
 
 const NAV: { id: Screen; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -39,11 +40,11 @@ function AppShell() {
       <header className="topbar">
         <div className="identity">
           <div className="level-badge">
+            <small>Lv.</small>
             <span>{progress.level}</span>
-            <small>LEVEL</small>
           </div>
           <div className="identity-copy">
-            <strong>{state.playerName}</strong>
+            <strong className="scholar-name">{state.playerName}</strong>
             <em>
               {progress.rankName} · {progress.rankStep}
             </em>
@@ -139,7 +140,10 @@ function AppShell() {
 function HomeScreen() {
   const { state, progress, openQuill, openReader, openProfile, setScreen } = useGame()
   const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
-  const unlockedBooks = BOOKS.filter((book) => isUnlocked(state, book.unlock))
+  const mentorIds = new Set(mentorPicks(state.clubId).map((pick) => pick.bookId))
+  const unlockedBooks = BOOKS.filter((book) => isUnlocked(state, book.unlock)).sort(
+    (a, b) => Number(mentorIds.has(b.id)) - Number(mentorIds.has(a.id)),
+  )
   const lockedSlots = Math.max(0, 6 - Math.min(unlockedBooks.length, 6))
   const collectibleCards = CARDS.filter((card) => card.kind !== 'professor')
   const unlockedCards = collectibleCards.filter((card) => state.cards[card.id]?.unlocked)
@@ -172,13 +176,16 @@ function HomeScreen() {
           </div>
         </section>
       ) : (
-        <section className="panel club-home">
-          <ClubInsignia clubId={club.id} size={64} title={club.name} />
+        <section className="panel club-home" style={{ ['--club' as string]: club.color }}>
+          <ClubInsignia clubId={club.id} size={72} title={club.name} />
           <div>
             <p className="kicker">Your Club</p>
             <h2>{club.name}</h2>
-            <p>
-              Mentor {club.professorName} · {club.specialty} · {club.gift}
+            <p className="mentor-line">
+              <strong>{club.professorName}</strong>
+              <small>
+                {club.specialty} · {club.gift}
+              </small>
             </p>
             <p className="muted">{club.motto}</p>
           </div>
@@ -187,6 +194,8 @@ function HomeScreen() {
           </button>
         </section>
       )}
+
+      {club && <MentorReading clubId={club.id} />}
 
       <section className="panel">
         <header className="panel-head">
@@ -299,10 +308,57 @@ function HomeScreen() {
   )
 }
 
+function MentorReading({ clubId }: { clubId: ClubId }) {
+  const { state, openReader, setScreen } = useGame()
+  const club = CLUB_BY_ID[clubId]
+  const picks = mentorPicks(clubId)
+  return (
+    <section className="panel mentor-reading" style={{ ['--club' as string]: club.color }}>
+      <header className="panel-head">
+        <h2>Mentor's Recommended Reading</h2>
+        <button type="button" className="text-btn" onClick={() => setScreen('library')}>
+          Open Library
+        </button>
+      </header>
+      <p className="muted">
+        {club.professorName} recommends these volumes for {club.name}.
+      </p>
+      <div className="mentor-picks">
+        {picks.map((pick) => {
+          const book = BOOK_BY_ID[pick.bookId]
+          const unlocked = isUnlocked(state, book.unlock)
+          return (
+            <button
+              key={pick.bookId}
+              type="button"
+              className="mentor-pick"
+              onClick={() => (unlocked ? openReader(book.id) : setScreen('library'))}
+            >
+              <div className="mini-cover" style={{ background: book.cover, color: book.accent }}>
+                <BookGlyph icon={book.icon} />
+              </div>
+              <span>
+                <strong>{book.title}</strong>
+                <small>{pick.note}</small>
+                {!unlocked && <em>{unlockHint(book.unlock)}</em>}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 function PersonsScreen() {
   const { state, openProfile } = useGame()
   const [tab, setTab] = useState<PersonsTab>('all')
+  const [showOtherMentors, setShowOtherMentors] = useState(false)
   const professors = CARDS.filter((card) => card.kind === 'professor')
+  const ownProfessorId = state.clubId ? CLUB_BY_ID[state.clubId].professorId : null
+  const visibleProfessors = ownProfessorId && !showOtherMentors
+    ? professors.filter((card) => card.id === ownProfessorId)
+    : [...professors].sort((a, b) => Number(b.id === ownProfessorId) - Number(a.id === ownProfessorId))
   const others = CARDS.filter((card) => {
     if (card.kind === 'professor') return false
     if (tab === 'authors') return card.kind === 'author'
@@ -335,12 +391,20 @@ function PersonsScreen() {
 
       {(tab === 'all' || tab === 'professors') && (
         <section>
-          <h2 className="section-label">Club Professors</h2>
-          <div className="person-grid professors">
-            {professors.map((card) => {
+          <div className="panel-head">
+            <h2 className="section-label">{ownProfessorId ? 'Your Club Mentor' : 'Club Professors'}</h2>
+            {ownProfessorId && (
+              <button type="button" className="text-btn" onClick={() => setShowOtherMentors((value) => !value)}>
+                {showOtherMentors ? 'Hide Other Club Mentors' : 'Other Club Mentors'}
+              </button>
+            )}
+          </div>
+          <div className={`person-grid professors ${ownProfessorId && !showOtherMentors ? 'single-mentor' : ''}`}>
+            {visibleProfessors.map((card) => {
               const club = card.clubId ? CLUB_BY_ID[card.clubId] : null
+              const mine = card.id === ownProfessorId
               return (
-                <button key={card.id} type="button" className="person-card professor" onClick={() => openProfile(card.id)}>
+                <button key={card.id} type="button" className={`person-card professor ${mine ? 'mine' : ''}`} onClick={() => openProfile(card.id)}>
                   <div className="person-art">
                     <Portrait src={card.portrait} name={card.name} />
                     <span className="lv-chip">Lv {state.cards[card.id].level}</span>
@@ -353,14 +417,13 @@ function PersonsScreen() {
                   <div className="person-body">
                     <small>Professor</small>
                     <h3>{card.name}</h3>
-                    <em>{card.blurb.split('.')[0]}</em>
+                    <em>{card.blurb}</em>
                     <span className="specialty">Specialty · {card.specialty}</span>
                     {club && (
                       <p className="club-line" style={{ color: club.colorSoft }}>
                         {club.name}
                       </p>
                     )}
-                    <p className="muted">{club?.motto}</p>
                   </div>
                 </button>
               )
@@ -412,8 +475,11 @@ function LibraryScreen() {
     return pages > 0 && pages < book.pages.length
   })
   const recent = [...unlocked].sort((a, b) => (state.books[b.id]?.lastReadAt ?? 0) - (state.books[a.id]?.lastReadAt ?? 0))
-  const shown = tab === 'completed' ? completed : tab === 'reading' ? reading : recent
+  const mentorIds = new Set(mentorPicks(state.clubId).map((pick) => pick.bookId))
+  const mentorBooks = BOOKS.filter((book) => mentorIds.has(book.id))
+  const shown = tab === 'completed' ? completed : tab === 'reading' ? reading : tab === 'mentor' ? mentorBooks.filter((book) => isUnlocked(state, book.unlock)) : recent
   const authors = new Set(unlocked.map((book) => book.authorId)).size
+  const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
 
   return (
     <div className="stack">
@@ -428,6 +494,11 @@ function LibraryScreen() {
           <button type="button" className={tab === 'reading' ? 'on' : ''} onClick={() => setTab('reading')}>
             Reading {reading.length}
           </button>
+          {club && (
+            <button type="button" className={tab === 'mentor' ? 'on' : ''} onClick={() => setTab('mentor')}>
+              Mentor's Shelf
+            </button>
+          )}
         </div>
         <div className="stat-pills">
           <span className="pill">{unlocked.length} Books</span>
@@ -435,8 +506,9 @@ function LibraryScreen() {
           <span className="pill">{state.unlockedQuotes.length} Quotes Unlocked</span>
         </div>
       </div>
+      {club && tab !== 'mentor' && <MentorReading clubId={club.id} />}
       <h2 className="section-label">
-        Bookshelf · {shown.length} of {BOOKS.length} books
+        {tab === 'mentor' ? `Mentor's Recommended Reading · ${shown.length} volumes` : `Bookshelf · ${shown.length} of ${BOOKS.length} books`}
       </h2>
       <div className="library-grid">
         {shown.map((book) => {
@@ -447,7 +519,7 @@ function LibraryScreen() {
           const authorUnlocked = state.cards[book.authorId]?.unlocked
           const status = pct >= 100 ? 'Completed' : pagesRead > 0 ? 'Reading' : 'Unread'
           return (
-            <article key={book.id} className="library-card">
+            <article key={book.id} className={`library-card ${mentorIds.has(book.id) ? 'mentor-pick-card' : ''}`}>
               <button type="button" className="library-open" onClick={() => openReader(book.id)}>
                 <div className="hardcover" style={{ background: `linear-gradient(160deg, ${book.cover}, #0b1020)` }}>
                   <span className="foil" style={{ color: book.accent }}>
@@ -459,7 +531,10 @@ function LibraryScreen() {
                 <div className="library-copy">
                   <h3>{book.title}</h3>
                   <p>by {book.author}</p>
-                  <span className={`status ${status.toLowerCase()}`}>{status}</span>
+                  <div className="badge-row">
+                    <span className={`status ${status.toLowerCase()}`}>{status}</span>
+                    {mentorIds.has(book.id) && <span className="mentor-badge">Mentor's Pick</span>}
+                  </div>
                   <div className="progress-line">
                     <span>Progress</span>
                     <strong>{pct}%</strong>
@@ -485,7 +560,7 @@ function LibraryScreen() {
                 {authorUnlocked && author?.portrait ? (
                   <img src={author.portrait} alt="" />
                 ) : (
-                  <span className="author-fallback">{book.author.slice(0, 1)}</span>
+                  <span className="author-fallback">{monogram(book.author)}</span>
                 )}
                 <span>
                   <small>Author Trump Card</small>
@@ -495,8 +570,8 @@ function LibraryScreen() {
             </article>
           )
         })}
-        {BOOKS.filter((book) => !isUnlocked(state, book.unlock)).map((book) => (
-          <article key={book.id} className="library-card locked-card">
+        {tab !== 'mentor' && BOOKS.filter((book) => !isUnlocked(state, book.unlock)).map((book) => (
+          <article key={book.id} className={`library-card locked-card ${mentorIds.has(book.id) ? 'mentor-pick-card' : ''}`}>
             <div className="hardcover dim">
               <span className="foil">
                 <BookGlyph icon={book.icon} />
@@ -648,54 +723,58 @@ function ProfileView({ cardId }: { cardId: string }) {
 
 function ClubsScreen() {
   const { state, openQuill, openProfile } = useGame()
-  return (
-    <div className="stack">
-      {!state.clubId && (
-        <section className="panel parchment quill-banner">
+  const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
+  if (!club) {
+    return (
+      <div className="stack">
+        <section className="panel parchment quill-banner focused-quill">
+          <div className="quill-mark" aria-hidden="true">
+            ✒
+          </div>
           <div>
             <p className="kicker">The Talking Quill</p>
-            <h2>One Club per Scholar</h2>
-            <p>Sit with the Quill, answer four questions, and receive your club, insignia, and professor mentor.</p>
+            <h2>Discover Your Club</h2>
+            <p>Answer four questions and the Quill places you in one club, with its insignia, color, and professor mentor.</p>
             <button type="button" className="btn bronze" onClick={openQuill}>
               Begin the Sorting
             </button>
           </div>
         </section>
-      )}
-      <div className="club-grid">
-        {CLUBS.map((club) => {
-          const professor = CARD_BY_ID[club.professorId]
-          const mine = state.clubId === club.id
-          return (
-            <article key={club.id} className={`panel club-card ${mine ? 'mine' : ''}`} style={{ ['--club' as string]: club.color }}>
-              <header>
-                <ClubInsignia clubId={club.id} size={48} title={club.name} />
-                <div>
-                  <h2>{club.name}</h2>
-                  {mine && <span className="your-club">Your Club</span>}
-                </div>
-              </header>
-              <p>{club.traits}</p>
-              <p className="muted">{club.motto}</p>
-              <button type="button" className="mentor-row" onClick={() => openProfile(club.professorId)}>
-                <Portrait src={professor.portrait} name={professor.name} />
-                <span>
-                  <strong>{club.professorName}</strong>
-                  <small>
-                    {club.specialty} · {club.gift}
-                  </small>
-                </span>
-              </button>
-            </article>
-          )
-        })}
       </div>
+    )
+  }
+  const professor = CARD_BY_ID[club.professorId]
+  return (
+    <div className="stack">
+      <article className="panel club-card mine club-spotlight" style={{ ['--club' as string]: club.color }}>
+        <header>
+          <ClubInsignia clubId={club.id} size={72} title={club.name} />
+          <div>
+            <p className="kicker">Your Club</p>
+            <h2>{club.name}</h2>
+            <span className="your-club">One club per scholar</span>
+          </div>
+        </header>
+        <p>{club.traits}</p>
+        <p className="muted">{club.motto}</p>
+        <button type="button" className="mentor-row" onClick={() => openProfile(club.professorId)}>
+          <Portrait src={professor.portrait} name={professor.name} />
+          <span>
+            <strong>{club.professorName}</strong>
+            <small>
+              {club.specialty} · {club.gift}
+            </small>
+          </span>
+        </button>
+      </article>
+      <MentorReading clubId={club.id} />
     </div>
   )
 }
 
 function LevelsScreen() {
   const { state, progress } = useGame()
+  const [showStandings, setShowStandings] = useState(false)
   const points = curvePoints()
   const maxXp = points[points.length - 1]?.xp || 1
   const width = 640
@@ -800,8 +879,12 @@ function LevelsScreen() {
       <section className="panel standings">
         <header className="panel-head">
           <h2>Four Clubs Standings</h2>
-          <span>Sample club standings · Season 1</span>
+          <button type="button" className="text-btn" onClick={() => setShowStandings((value) => !value)}>
+            {showStandings ? 'Hide sample standings' : 'Show sample standings'}
+          </button>
         </header>
+        <p className="muted">Sample club standings · Season 1. Kept aside so your own progress stays in view.</p>
+        {showStandings && (
         <div className="standing-grid">
           {SAMPLE_STANDINGS.map((row, index) => {
             const club = CLUB_BY_ID[row.clubId]
@@ -830,6 +913,7 @@ function LevelsScreen() {
             )
           })}
         </div>
+        )}
       </section>
     </div>
   )

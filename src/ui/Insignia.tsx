@@ -170,6 +170,31 @@ export function BookGlyph({ icon }: { icon: string }) {
       </svg>
     )
   }
+  if (icon === 'poem') {
+    return (
+      <svg {...props}>
+        <path d="M7 5h10v14H7z" />
+        <path d="M9 9h6M9 12h6M9 15h4" />
+      </svg>
+    )
+  }
+  if (icon === 'raven') {
+    return (
+      <svg {...props}>
+        <path d="M5 14c3-1 5-4 6-8 3 2 6 3 8 2-1 4-3 7-6 9-3 1-6 0-8-3z" />
+        <path d="M14 8c2 0 4 1 5 3" />
+      </svg>
+    )
+  }
+  if (icon === 'spark') {
+    return (
+      <svg {...props}>
+        <path d="M12 3v4M12 17v4M4 12h4M16 12h4" />
+        <path d="M7 7l2.5 2.5M14.5 14.5 17 17M17 7l-2.5 2.5M9.5 14.5 7 17" />
+        <circle cx="12" cy="12" r="2.2" />
+      </svg>
+    )
+  }
   if (icon === 'candle') {
     return (
       <svg {...props}>
@@ -197,6 +222,13 @@ export function Stars({ value, max = 5 }: { value: number; max?: number }) {
   )
 }
 
+export function monogram(name: string): string {
+  const parts = name.split(' ').filter(Boolean)
+  if (parts.length === 0) return '?'
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
 export function Portrait({
   src,
   name,
@@ -209,14 +241,9 @@ export function Portrait({
   if (src) {
     return <img className={className} src={src} alt={name} />
   }
-  const initials = name
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
   return (
-    <div className={`portrait-fallback ${className ?? ''}`} aria-hidden="true">
-      <span>{initials}</span>
+    <div className={`portrait-fallback monogram ${className ?? ''}`} aria-hidden="true">
+      <span>{monogram(name)}</span>
     </div>
   )
 }

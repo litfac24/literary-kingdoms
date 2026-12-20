@@ -10,7 +10,7 @@ export type PersonKind = 'professor' | 'author' | 'character'
 
 export type PersonsTab = 'all' | 'professors' | 'authors' | 'characters'
 
-export type LibraryTab = 'recent' | 'completed' | 'reading'
+export type LibraryTab = 'recent' | 'completed' | 'reading' | 'mentor'
 
 export type ExamId = 'prelim' | 'midterm' | 'final'
 
@@ -24,6 +24,7 @@ export type UnlockRule =
   | { type: 'exam'; exam: ExamId }
   | { type: 'quotes'; quoteIds: string[]; count: number }
   | { type: 'book'; bookId: string; pages?: number }
+  | { type: 'club'; clubId: ClubId }
   | { type: 'any'; rules: UnlockRule[] }
 
 export interface ClubDef {
