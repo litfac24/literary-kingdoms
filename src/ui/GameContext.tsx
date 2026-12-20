@@ -18,7 +18,27 @@ import {
 } from '../game/state'
 import { followUpFor, letterById } from '../data/letters'
 import { clearState, loadState, saveState } from '../game/storage'
+import { levelFromXp } from '../game/xp'
 import type { ClubId, DerivedProgress, ExamId, GameState, Screen, ToastItem } from '../types'
+import type { Celebration } from './Celebration'
+
+function bondTotal(state: GameState) {
+  return Object.values(state.bonds ?? {}).reduce((sum, value) => sum + value, 0)
+}
+
+function celebrationFrom(before: GameState, after: GameState): Celebration | null {
+  const xp = after.xp - before.xp
+  const starXp = after.starXp - before.starXp
+  const bond = bondTotal(after) - bondTotal(before)
+  if (xp <= 0 && starXp <= 0 && bond <= 0) return null
+  return {
+    id: Date.now(),
+    xp: Math.max(0, xp),
+    starXp: Math.max(0, starXp),
+    bond: Math.max(0, bond),
+    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level,
+  }
+}
 
 interface GameContextValue {
   state: GameState
@@ -48,6 +68,8 @@ interface GameContextValue {
   answerLetter: (letterId: string, replyId: string, replyText: string) => void
   toggleSavedQuote: (letterId: string) => void
   saveCommonplaceNote: (entryId: string, note: string) => void
+  celebration: Celebration | null
+  clearCelebration: () => void
   loadStarter: () => void
   loadPreview: () => void
   resetGame: () => void
@@ -69,6 +91,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [profileCardId, setProfileCardId] = useState<string | null>(null)
   const [visitCardId, setVisitCardId] = useState<string | null>(null)
   const [quillOpen, setQuillOpen] = useState(false)
+  const [celebration, setCelebration] = useState<Celebration | null>(null)
+
+  function commitReward(before: GameState, after: GameState) {
+    setState(after)
+    const next = celebrationFrom(before, after)
+    if (next) setCelebration(next)
+  }
 
   useEffect(() => {
     saveState(state)
@@ -106,7 +135,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       openVisit: (cardId) => {
         if (!state.cards[cardId]?.unlocked) return
         const result = visitCard(state, cardId)
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
         setVisitCardId(cardId)
       },
@@ -116,24 +145,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
       closeQuill: () => setQuillOpen(false),
       collectBookPage: (bookId) => {
         const result = collectPage(state, bookId)
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
       },
       chooseClub: (clubId) => {
         const result = assignClub(state, clubId)
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
         setQuillOpen(false)
       },
       finishExam: (exam, score, total) => {
         const result = applyExamResult(state, exam, score, total)
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
         return { passed: result.passed, earnedToken: result.earnedToken }
       },
       upgrade: (cardId) => {
         const result = upgradeCard(state, cardId)
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
       },
       activateCard: (cardId) => setState(setActiveCard(state, cardId)),
@@ -150,7 +179,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           letter.senderId,
           letter.xp,
         )
-        setState(result.state)
+        commitReward(state, result.state)
         pushToasts(result.toasts)
       },
       toggleSavedQuote: (letterId) => {
@@ -166,7 +195,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         )
       },
       saveCommonplaceNote: (entryId, note) => setState(updateCommonplaceNote(state, entryId, note)),
+      celebration,
+      clearCelebration: () => setCelebration(null),
       loadStarter: () => {
+        setCelebration(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -175,6 +207,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setQuillOpen(false)
       },
       loadPreview: () => {
+        setCelebration(null)
         setState(refreshUnlocks(createPreviewState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -184,6 +217,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       },
       resetGame: () => {
         clearState()
+        setCelebration(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -193,7 +227,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setToasts([])
       },
     }
-  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen])
+  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration])
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>
 }

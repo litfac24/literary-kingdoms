@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BOOKS, BOOK_BY_ID, CARD_BY_ID, CARDS, NGRAM_CAPTION, QUOTE_BY_ID, byCanonicalLevel } from './data/catalog'
 import { clubAdvice, dialogueFor, greetingFor } from './data/dialogue'
 import { CLUB_BY_ID, CLUBS, SAMPLE_STANDINGS } from './data/clubs'
@@ -12,6 +12,7 @@ import { mailboxContinuity, unreadLetterCount } from './data/letters'
 import { GameProvider, useGame } from './ui/GameContext'
 import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
 import { MailboxScreen } from './ui/Mailbox'
+import { XpBurst } from './ui/Celebration'
 
 const NAV: { id: Screen; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -39,12 +40,27 @@ function AppShell() {
   const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
   const title = game.profileCardId ? 'Card Profile' : SCREEN_TITLE[screen]
   const xpPct = progress.xpForLevel === 0 ? 100 : Math.round((progress.xpIntoLevel / progress.xpForLevel) * 100)
+  const unread = unreadLetterCount(state)
+  const [mailArrival, setMailArrival] = useState(false)
+  const previousUnread = useRef(unread)
+
+  useEffect(() => {
+    if (unread > previousUnread.current) {
+      setMailArrival(true)
+      const timer = window.setTimeout(() => setMailArrival(false), 1400)
+      previousUnread.current = unread
+      return () => window.clearTimeout(timer)
+    }
+    previousUnread.current = unread
+  }, [unread])
+
+  const mailAlert = unread > 0
 
   return (
-    <div className="app" data-tier={progress.rankId}>
+    <div className="app" data-tier={progress.rankId} data-mail-arrival={mailArrival ? 'true' : undefined}>
       <header className="topbar">
         <div className="identity">
-          <div className="level-badge">
+          <div className={`level-badge ${game.celebration?.leveledUp ? 'level-up' : ''}`}>
             <small>Lv.</small>
             <span>{progress.level}</span>
           </div>
@@ -53,7 +69,7 @@ function AppShell() {
             <em>
               {progress.rankName} · {progress.rankStep}
             </em>
-            <div className="xp-track" aria-label="Experience toward next level">
+            <div className={`xp-track ${game.celebration && game.celebration.xp > 0 ? 'celebrating' : ''}`} aria-label="Experience toward next level">
               <span style={{ width: `${xpPct}%` }} />
             </div>
             <small>
@@ -117,7 +133,13 @@ function AppShell() {
           <button
             key={item.id}
             type="button"
-            className={screen === item.id && !game.profileCardId ? 'active' : ''}
+            className={[
+              screen === item.id && !game.profileCardId ? 'active' : '',
+              item.id === 'mailbox' && mailAlert ? 'mail-alert' : '',
+              item.id === 'mailbox' && mailArrival ? 'mail-arrival' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
             onClick={() => {
               game.closeProfile()
               game.closeVisit()
@@ -126,8 +148,8 @@ function AppShell() {
           >
             <NavIcon name={item.id} />
             <span>{item.label}</span>
-            {item.id === 'mailbox' && unreadLetterCount(state) > 0 && (
-              <i className="mail-count">{unreadLetterCount(state)}</i>
+            {item.id === 'mailbox' && unread > 0 && (
+              <i className={`mail-count ${mailAlert ? 'mail-alert' : ''} ${mailArrival ? 'mail-arrival' : ''}`}>{unread}</i>
             )}
           </button>
         ))}
@@ -136,6 +158,7 @@ function AppShell() {
       {game.readerBookId && <ReaderModal bookId={game.readerBookId} />}
       {game.visitCardId && <VisitModal cardId={game.visitCardId} />}
       {game.quillOpen && <QuillModal />}
+      {game.celebration && <XpBurst celebration={game.celebration} onDone={game.clearCelebration} />}
       <div className="toast-stack" aria-live="polite">
         {game.toasts.map((toast) => (
           <button key={toast.id} type="button" className={`toast ${toast.tone}`} onClick={() => game.dismissToast(toast.id)}>
@@ -208,8 +231,12 @@ function HomeScreen() {
 
       {club && <MentorReading clubId={club.id} />}
 
-      <button type="button" className="panel mail-banner" onClick={() => setScreen('mailbox')}>
-        <span className="wax-seal seal-professor" aria-hidden="true" />
+      <button
+        type="button"
+        className={`panel mail-banner ${unreadLetterCount(state) > 0 ? 'mail-alert' : ''}`}
+        onClick={() => setScreen('mailbox')}
+      >
+        <span className={`wax-seal seal-professor ${unreadLetterCount(state) > 0 ? 'mail-alert' : ''}`} aria-hidden="true" />
         <span>
           <strong>Mailbox</strong>
           <small>
@@ -218,7 +245,7 @@ function HomeScreen() {
               : 'No unread letters'}
           </small>
         </span>
-        {unreadLetterCount(state) > 0 && <i className="mail-count">{unreadLetterCount(state)}</i>}
+        {unreadLetterCount(state) > 0 && <i className="mail-count mail-alert">{unreadLetterCount(state)}</i>}
       </button>
 
       <section className="panel">
