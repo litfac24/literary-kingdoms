@@ -14,7 +14,7 @@ export type LibraryTab = 'recent' | 'completed' | 'reading' | 'mentor'
 
 export type ExamId = 'prelim' | 'midterm' | 'final'
 
-export type XpSource = 'books' | 'quotes' | 'exams' | 'cards'
+export type XpSource = 'books' | 'quotes' | 'exams' | 'cards' | 'visits'
 
 export type UnlockRule =
   | { type: 'starter' }
@@ -89,6 +89,7 @@ export interface CardDef {
   affinity: Partial<Record<ClubId, number>>
   blurb: string
   maxLevel: number
+  canonicalLevel: number
 }
 
 export interface QuestionDef {
@@ -151,6 +152,7 @@ export interface GameState {
   exams: Record<ExamId, ExamRecord>
   xpBySource: Record<XpSource, number>
   starXp: number
+  visitedCardIds: string[]
 }
 
 export interface DerivedProgress {

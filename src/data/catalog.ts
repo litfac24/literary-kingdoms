@@ -405,7 +405,7 @@ export const BOOKS: BookDef[] = [
 
 export const BOOK_BY_ID = Object.fromEntries(BOOKS.map((book) => [book.id, book])) as Record<string, BookDef>
 
-export const CARDS: CardDef[] = [
+const CARD_DEFS: Omit<CardDef, 'canonicalLevel'>[] = [
   {
     id: 'prof-kim',
     name: 'Kim Yeongmun',
@@ -811,6 +811,44 @@ export const CARDS: CardDef[] = [
     maxLevel: 16,
   },
 ]
+
+/** Google Books Ngram (en-2019, 1900–2019), anchored at William Shakespeare = Lv. 60. */
+export const NGRAM_LEVELS: Record<string, number> = {
+  'prof-kim': 40,
+  'prof-park': 40,
+  'prof-choi': 40,
+  'prof-jin': 40,
+  shakespeare: 60,
+  homer: 56,
+  poe: 52,
+  keats: 51,
+  austen: 50,
+  cervantes: 48,
+  hugo: 45,
+  aesop: 43,
+  'mary-shelley': 39,
+  shelley: 37,
+  hamlet: 54,
+  macbeth: 51,
+  odysseus: 48,
+  quixote: 48,
+  ophelia: 46,
+  sancho: 38,
+  valjean: 38,
+  elizabeth: 32,
+}
+
+export const NGRAM_CAPTION = 'Canonical levels ranked via Google Books Ngram (Shakespeare = Lv. 60)'
+
+export const CARDS: CardDef[] = CARD_DEFS.map((card) => {
+  const canonicalLevel = NGRAM_LEVELS[card.id]
+  if (!canonicalLevel) throw new Error(`Missing Ngram level for ${card.id}`)
+  return { ...card, canonicalLevel }
+})
+
+export function byCanonicalLevel(a: CardDef, b: CardDef): number {
+  return b.canonicalLevel - a.canonicalLevel || a.name.localeCompare(b.name)
+}
 
 export const CARD_BY_ID = Object.fromEntries(CARDS.map((card) => [card.id, card])) as Record<string, CardDef>
 

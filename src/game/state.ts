@@ -16,6 +16,7 @@ import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } f
 export const PAGE_XP = 12
 export const QUOTE_XP = 40
 export const CARD_XP = 100
+export const FIRST_VISIT_XP = 25
 export const EXAM_CORRECT_XP = 28
 export const PAGE_INK = 4
 export const QUOTE_INK = 8
@@ -76,8 +77,9 @@ export function createStarterState(): GameState {
       midterm: emptyExam(),
       final: emptyExam(),
     },
-    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0 },
+    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0, visits: 0 },
     starXp: 40,
+    visitedCardIds: [],
   }
 }
 
@@ -124,8 +126,9 @@ export function createPreviewState(): GameState {
       midterm: { bestScore: 12, attempts: 1, passed: true, lastScore: 12 },
       final: emptyExam(),
     },
-    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0 },
+    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0, visits: 0 },
     starXp: 1860,
+    visitedCardIds: [],
   }
 }
 
@@ -308,7 +311,39 @@ export function ensureCatalog(state: GameState): GameState {
       }
     }
   }
-  return { ...state, cards }
+  return {
+    ...state,
+    cards,
+    visitedCardIds: state.visitedCardIds ?? [],
+    xpBySource: {
+      books: state.xpBySource?.books ?? 0,
+      quotes: state.xpBySource?.quotes ?? 0,
+      exams: state.xpBySource?.exams ?? 0,
+      cards: state.xpBySource?.cards ?? 0,
+      visits: state.xpBySource?.visits ?? 0,
+    },
+  }
+}
+
+export function visitCard(state: GameState, cardId: string): { state: GameState; toasts: ToastItem[] } {
+  const card = CARD_BY_ID[cardId]
+  if (!card || !state.cards[cardId]?.unlocked) return { state, toasts: [] }
+  const visited = state.visitedCardIds ?? []
+  if (visited.includes(cardId)) return { state, toasts: [] }
+
+  const beforeLevel = levelFromXp(state.xp).level
+  let next: GameState = {
+    ...state,
+    demo: 'play',
+    visitedCardIds: [...visited, cardId],
+  }
+  next = addXp(next, FIRST_VISIT_XP, 'visits')
+  const toasts: ToastItem[] = [toast('First Visit Bonus', `+${FIRST_VISIT_XP} XP · ${card.name}`, 'xp')]
+  const afterLevel = levelFromXp(next.xp).level
+  if (afterLevel > beforeLevel) {
+    toasts.push(toast(`Level ${afterLevel}`, rankForLevel(afterLevel).rankName, 'level'))
+  }
+  return { state: next, toasts }
 }
 
 export function assignClub(state: GameState, clubId: ClubId): { state: GameState; toasts: ToastItem[] } {

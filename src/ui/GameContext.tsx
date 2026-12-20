@@ -10,6 +10,7 @@ import {
   refreshUnlocks,
   setActiveCard,
   upgradeCard,
+  visitCard,
 } from '../game/state'
 import { clearState, loadState, saveState } from '../game/storage'
 import type { ClubId, DerivedProgress, ExamId, GameState, Screen, ToastItem } from '../types'
@@ -27,6 +28,9 @@ interface GameContextValue {
   profileCardId: string | null
   openProfile: (cardId: string) => void
   closeProfile: () => void
+  visitCardId: string | null
+  openVisit: (cardId: string) => void
+  closeVisit: () => void
   quillOpen: boolean
   openQuill: () => void
   closeQuill: () => void
@@ -54,6 +58,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [readerBookId, setReaderBookId] = useState<string | null>(null)
   const [profileCardId, setProfileCardId] = useState<string | null>(null)
+  const [visitCardId, setVisitCardId] = useState<string | null>(null)
   const [quillOpen, setQuillOpen] = useState(false)
 
   useEffect(() => {
@@ -88,6 +93,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
       profileCardId,
       openProfile: (cardId) => setProfileCardId(cardId),
       closeProfile: () => setProfileCardId(null),
+      visitCardId,
+      openVisit: (cardId) => {
+        if (!state.cards[cardId]?.unlocked) return
+        const result = visitCard(state, cardId)
+        setState(result.state)
+        pushToasts(result.toasts)
+        setVisitCardId(cardId)
+      },
+      closeVisit: () => setVisitCardId(null),
       quillOpen,
       openQuill: () => setQuillOpen(true),
       closeQuill: () => setQuillOpen(false),
@@ -119,6 +133,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setScreen('home')
         setReaderBookId(null)
         setProfileCardId(null)
+        setVisitCardId(null)
         setQuillOpen(false)
       },
       loadPreview: () => {
@@ -126,6 +141,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setScreen('home')
         setReaderBookId(null)
         setProfileCardId(null)
+        setVisitCardId(null)
         setQuillOpen(false)
       },
       resetGame: () => {
@@ -134,11 +150,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setScreen('home')
         setReaderBookId(null)
         setProfileCardId(null)
+        setVisitCardId(null)
         setQuillOpen(false)
         setToasts([])
       },
     }
-  }, [state, screen, toasts, readerBookId, profileCardId, quillOpen])
+  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen])
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>
 }

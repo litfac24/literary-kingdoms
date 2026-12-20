@@ -13,7 +13,10 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   --frame: #d4af37;
   --nav-h: 74px;
-  font-family: Outfit, system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --font-literary: Georgia, "Palatino Linotype", "Book Antiqua", serif;
+  font-family: var(--font-sans);
   color: var(--text);
   background: var(--bg);
 }
@@ -32,7 +35,7 @@ button, input { font: inherit; }
 button { cursor: pointer; }
 img { max-width: 100%; display: block; }
 h1, h2, h3, .eyebrow, .kicker, .section-label {
-  font-family: Cinzel, serif;
+  font-family: var(--font-display);
   letter-spacing: 0.04em;
 }
 p, em, small { line-height: 1.45; }
@@ -76,11 +79,11 @@ p, em, small { line-height: 1.45; }
   background: radial-gradient(circle at 30% 20%, #24365c, #0b1326);
   flex: none;
 }
-.level-badge span { font-family: Cinzel, serif; font-size: 1.9rem; font-weight: 700; color: var(--gold-2); line-height: 1; }
+.level-badge span { font-family: var(--font-display); font-size: 1.9rem; font-weight: 700; color: var(--gold-2); line-height: 1; }
 .level-badge small { font-size: 0.82rem; letter-spacing: 0.08em; color: var(--gold); font-weight: 700; }
 .identity-copy { min-width: 0; }
 .identity-copy strong, .scholar-name { display: block; font-size: 1.45rem; font-weight: 800; letter-spacing: 0.01em; line-height: 1.15; }
-.identity-copy em { display: block; color: var(--gold); font-style: italic; font-family: 'Cormorant Garamond', serif; font-size: 0.95rem; }
+.identity-copy em { display: block; color: var(--gold); font-style: italic; font-family: var(--font-literary); font-size: 0.95rem; }
 .identity-copy small { color: var(--muted); font-size: 0.72rem; }
 .xp-track, .meter {
   height: 8px;
@@ -210,8 +213,8 @@ p, em, small { line-height: 1.45; }
   align-items: center;
   margin-bottom: 12px;
 }
-.track-count { text-align: right; font-family: Cinzel, serif; font-size: 1.4rem; color: var(--gold-2); }
-.track-count small { display: block; font-family: Outfit, sans-serif; font-size: 0.7rem; color: var(--muted); }
+.track-count { text-align: right; font-family: var(--font-display); font-size: 1.4rem; color: var(--gold-2); }
+.track-count small { display: block; font-family: var(--font-sans); font-size: 0.7rem; color: var(--muted); }
 .star-line { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .stars { letter-spacing: 1px; }
 .star { color: #4a5368; }
@@ -271,7 +274,7 @@ p, em, small { line-height: 1.45; }
   object-fit: cover;
 }
 .trump-meta, .person-body { padding: 10px; }
-.trump-meta strong, .person-body h3 { display: block; font-family: Cinzel, serif; }
+.trump-meta strong, .person-body h3 { display: block; font-family: var(--font-display); }
 .lv, .rarity, .lv-chip, .rarity-chip, .specialty, .status, .your-club {
   display: inline-flex;
   border-radius: 999px;
@@ -289,7 +292,75 @@ p, em, small { line-height: 1.45; }
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .person-grid { grid-template-columns: repeat(4, 1fr); }
 .person-grid.professors { grid-template-columns: repeat(4, 1fr); }
-.person-card { overflow: hidden; padding: 0; }
+.person-card { overflow: hidden; padding: 0; position: relative; }
+.person-open, .trump-open {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+.visit-chip {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 0 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: rgba(212, 175, 55, 0.12);
+  color: var(--gold-2);
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+.ngram-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+}
+.visit-modal { width: min(640px, 100%); }
+.visit-head {
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.visit-head img, .visit-head .portrait-fallback {
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  object-fit: cover;
+  min-height: 72px;
+}
+.visit-head h2 { margin: 0; }
+.visit-badge {
+  display: inline-flex;
+  margin-top: 6px;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  background: rgba(212, 175, 55, 0.18);
+  color: var(--gold-2);
+}
+.speech-box {
+  margin: 0 0 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px 16px 16px 4px;
+  background: linear-gradient(180deg, rgba(234, 215, 176, 0.95), rgba(196, 165, 106, 0.9));
+  color: #2a2114;
+}
+.speech-box p {
+  margin: 0;
+  font-family: var(--font-literary);
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+.visit-topics { display: grid; gap: 8px; }
+.visit-topics .choice.on { border-color: var(--gold); background: rgba(212, 175, 55, 0.12); }
 .person-art { position: relative; }
 .person-art img, .locked-art { height: 210px; object-fit: cover; width: 100%; }
 .person-card.is-locked .locked-art { height: 120px; }
@@ -301,7 +372,7 @@ p, em, small { line-height: 1.45; }
   background: linear-gradient(160deg, #1a2744, #0b1220);
   color: var(--gold-2);
   min-height: 180px;
-  font-family: Cinzel, serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
 }
 .lv-chip, .rarity-chip, .club-chip { position: absolute; }
@@ -379,7 +450,7 @@ p, em, small { line-height: 1.45; }
   background: #1a2744;
 }
 .author-fallback {
-  font-family: Cinzel, serif;
+  font-family: var(--font-display);
   color: var(--gold-2);
   border: 1px solid rgba(212, 175, 55, 0.4);
   letter-spacing: 0.04em;
@@ -410,7 +481,7 @@ p, em, small { line-height: 1.45; }
 .attr-grid em, .attr-grid small, .quote-item small { color: var(--muted); font-style: normal; }
 .quote-list, .linked-works { display: grid; gap: 8px; margin: 8px 0 14px; }
 .quote-item { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; }
-.quote-item p { margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; }
+.quote-item p { margin: 0; font-family: var(--font-literary); font-size: 1.15rem; }
 .quote-item.locked { opacity: 0.7; }
 .linked-work { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: center; width: 100%; }
 .linked-work:disabled { opacity: 0.55; }
@@ -479,8 +550,8 @@ p, em, small { line-height: 1.45; }
 .levels-layout { grid-template-columns: 1.3fr 0.7fr; }
 .standings { grid-column: 1 / -1; }
 .curve, .donut { width: 100%; height: auto; }
-.tier-label, .axis, .donut-sub { fill: #c9d3ea; font-size: 11px; font-family: Outfit, sans-serif; }
-.donut-total { fill: #f0dd9a; font-size: 16px; font-family: Cinzel, serif; }
+.tier-label, .axis, .donut-sub { fill: #c9d3ea; font-size: 11px; font-family: var(--font-sans); }
+.donut-total { fill: #f0dd9a; font-size: 16px; font-family: var(--font-display); }
 .you-callout {
   margin-top: 8px;
   display: inline-grid;
@@ -502,7 +573,7 @@ p, em, small { line-height: 1.45; }
 .lyceum-hero h2 { margin: 0 0 6px; }
 .exam-grid { grid-template-columns: repeat(3, 1fr); }
 .exam-card h3 { margin-top: 0; }
-.exam-runner h3, .quill-modal h2 { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; }
+.exam-runner h3, .quill-modal h2 { font-family: var(--font-literary); font-size: 1.5rem; }
 .choice-grid { display: grid; gap: 8px; margin: 12px 0; }
 .choice { padding: 12px 14px; min-height: 48px; }
 .choice:hover { border-color: var(--gold); }
@@ -548,7 +619,7 @@ p, em, small { line-height: 1.45; }
   display: grid;
   place-items: center;
   padding: 16px;
-  z-index: 40;
+  z-index: 60;
 }
 .modal {
   width: min(720px, 100%);
@@ -575,7 +646,7 @@ p, em, small { line-height: 1.45; }
   min-height: 240px;
 }
 .reader-page h3 { margin: 6px 0 10px; }
-.reader-page p, .reader-page blockquote { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; }
+.reader-page p, .reader-page blockquote { font-family: var(--font-literary); font-size: 1.2rem; }
 .reader-page blockquote {
   margin: 14px 0 0;
   padding: 10px 12px;
@@ -644,4 +715,6 @@ p, em, small { line-height: 1.45; }
   .club-home h2 { font-size: 1.35rem; }
   .demo-switcher button { padding: 7px 8px; }
   .top-center h1 { font-size: 1.25rem; }
+  .visit-head { grid-template-columns: 64px 1fr; }
+  .visit-head .btn { grid-column: 1 / -1; }
 }

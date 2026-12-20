@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { BOOKS, BOOK_BY_ID, CARD_BY_ID, CARDS, QUOTE_BY_ID } from './data/catalog'
+import { BOOKS, BOOK_BY_ID, CARD_BY_ID, CARDS, NGRAM_CAPTION, QUOTE_BY_ID, byCanonicalLevel } from './data/catalog'
+import { clubAdvice, dialogueFor, greetingFor } from './data/dialogue'
 import { CLUB_BY_ID, CLUBS, SAMPLE_STANDINGS } from './data/clubs'
 import { mentorPicks } from './data/recommendations'
 import { examPassMark, examQuestionCount, examTimeLimit, shuffleQuestions } from './data/questions'
@@ -114,6 +115,7 @@ function AppShell() {
             className={screen === item.id && !game.profileCardId ? 'active' : ''}
             onClick={() => {
               game.closeProfile()
+              game.closeVisit()
               game.setScreen(item.id)
             }}
           >
@@ -124,6 +126,7 @@ function AppShell() {
       </nav>
 
       {game.readerBookId && <ReaderModal bookId={game.readerBookId} />}
+      {game.visitCardId && <VisitModal cardId={game.visitCardId} />}
       {game.quillOpen && <QuillModal />}
       <div className="toast-stack" aria-live="polite">
         {game.toasts.map((toast) => (
@@ -138,7 +141,7 @@ function AppShell() {
 }
 
 function HomeScreen() {
-  const { state, progress, openQuill, openReader, openProfile, setScreen } = useGame()
+  const { state, progress, openQuill, openReader, openProfile, openVisit, setScreen } = useGame()
   const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
   const mentorIds = new Set(mentorPicks(state.clubId).map((pick) => pick.bookId))
   const unlockedBooks = BOOKS.filter((book) => isUnlocked(state, book.unlock)).sort(
@@ -146,7 +149,7 @@ function HomeScreen() {
   )
   const lockedSlots = Math.max(0, 6 - Math.min(unlockedBooks.length, 6))
   const collectibleCards = CARDS.filter((card) => card.kind !== 'professor')
-  const unlockedCards = collectibleCards.filter((card) => state.cards[card.id]?.unlocked)
+  const unlockedCards = collectibleCards.filter((card) => state.cards[card.id]?.unlocked).sort(byCanonicalLevel)
   const featuredCards = unlockedCards.slice(0, 4)
   const lockedCardSlots = Math.max(0, 4 - featuredCards.length)
   const pageGoal = Math.max(20, Math.ceil((state.pagesCollected + 8) / 10) * 10)
@@ -284,16 +287,21 @@ function HomeScreen() {
         </header>
         <div className="deck-row">
           {featuredCards.map((card) => (
-            <button key={card.id} type="button" className={`trump-card rarity-${card.rarity}`} onClick={() => openProfile(card.id)}>
-              <Portrait src={card.portrait} name={card.name} />
-              <div className="trump-meta">
-                <span className="lv">Lv {state.cards[card.id].level}</span>
-                <span className="rarity">{card.rarity}</span>
-                <strong>{card.name}</strong>
-                <small>{card.kind === 'author' ? 'Author Trump Card' : 'Fictional Character'}</small>
-                <Stars value={state.cards[card.id].stars} />
-              </div>
-            </button>
+            <article key={card.id} className={`trump-card rarity-${card.rarity}`}>
+              <button type="button" className="trump-open" onClick={() => openProfile(card.id)}>
+                <Portrait src={card.portrait} name={card.name} />
+                <div className="trump-meta">
+                  <span className="lv">Lv. {card.canonicalLevel}</span>
+                  <span className="rarity">{card.rarity}</span>
+                  <strong>{card.name}</strong>
+                  <small>{card.kind === 'author' ? 'Author Trump Card' : 'Fictional Character'}</small>
+                  <Stars value={state.cards[card.id].stars} />
+                </div>
+              </button>
+              <button type="button" className="visit-chip" onClick={() => openVisit(card.id)}>
+                Visit
+              </button>
+            </article>
           ))}
           {Array.from({ length: lockedCardSlots }, (_, index) => (
             <div key={`lock-${index}`} className="trump-card locked-slot">
@@ -351,20 +359,19 @@ function MentorReading({ clubId }: { clubId: ClubId }) {
 }
 
 function PersonsScreen() {
-  const { state, openProfile } = useGame()
+  const { state, openProfile, openVisit } = useGame()
   const [tab, setTab] = useState<PersonsTab>('all')
   const [showOtherMentors, setShowOtherMentors] = useState(false)
   const professors = CARDS.filter((card) => card.kind === 'professor')
   const ownProfessorId = state.clubId ? CLUB_BY_ID[state.clubId].professorId : null
-  const visibleProfessors = ownProfessorId && !showOtherMentors
+  const visibleProfessors = (ownProfessorId && !showOtherMentors
     ? professors.filter((card) => card.id === ownProfessorId)
-    : [...professors].sort((a, b) => Number(b.id === ownProfessorId) - Number(a.id === ownProfessorId))
-  const others = CARDS.filter((card) => {
-    if (card.kind === 'professor') return false
-    if (tab === 'authors') return card.kind === 'author'
-    if (tab === 'characters') return card.kind === 'character'
-    return tab === 'all'
-  })
+    : [...professors]
+  ).sort((a, b) => Number(b.id === ownProfessorId) - Number(a.id === ownProfessorId) || byCanonicalLevel(a, b))
+  const authors = CARDS.filter((card) => card.kind === 'author').sort(byCanonicalLevel)
+  const characters = CARDS.filter((card) => card.kind === 'character').sort(byCanonicalLevel)
+  const others = tab === 'authors' ? authors : tab === 'characters' ? characters : [...authors, ...characters]
+  const othersLabel = tab === 'authors' ? 'Authors' : tab === 'characters' ? 'Fictional Characters' : 'Authors & Characters'
   const counts = {
     all: CARDS.length,
     professors: professors.length,
@@ -374,6 +381,7 @@ function PersonsScreen() {
 
   return (
     <div className="stack">
+      <p className="ngram-caption">{NGRAM_CAPTION}</p>
       <div className="tabs">
         {(
           [
@@ -404,28 +412,33 @@ function PersonsScreen() {
               const club = card.clubId ? CLUB_BY_ID[card.clubId] : null
               const mine = card.id === ownProfessorId
               return (
-                <button key={card.id} type="button" className={`person-card professor ${mine ? 'mine' : ''}`} onClick={() => openProfile(card.id)}>
-                  <div className="person-art">
-                    <Portrait src={card.portrait} name={card.name} />
-                    <span className="lv-chip">Lv {state.cards[card.id].level}</span>
-                    {club && (
-                      <span className="club-chip">
-                        <ClubInsignia clubId={club.id} size={22} title={club.name} />
-                      </span>
-                    )}
-                  </div>
-                  <div className="person-body">
-                    <small>Professor</small>
-                    <h3>{card.name}</h3>
-                    <em>{card.blurb}</em>
-                    <span className="specialty">Specialty · {card.specialty}</span>
-                    {club && (
-                      <p className="club-line" style={{ color: club.colorSoft }}>
-                        {club.name}
-                      </p>
-                    )}
-                  </div>
-                </button>
+                <article key={card.id} className={`person-card professor ${mine ? 'mine' : ''}`}>
+                  <button type="button" className="person-open" onClick={() => openProfile(card.id)}>
+                    <div className="person-art">
+                      <Portrait src={card.portrait} name={card.name} />
+                      <span className="lv-chip">Lv. {card.canonicalLevel}</span>
+                      {club && (
+                        <span className="club-chip">
+                          <ClubInsignia clubId={club.id} size={22} title={club.name} />
+                        </span>
+                      )}
+                    </div>
+                    <div className="person-body">
+                      <small>Professor</small>
+                      <h3>{card.name}</h3>
+                      <em>{card.blurb}</em>
+                      <span className="specialty">Specialty · {card.specialty}</span>
+                      {club && (
+                        <p className="club-line" style={{ color: club.colorSoft }}>
+                          {club.name}
+                        </p>
+                      )}
+                    </div>
+                  </button>
+                  <button type="button" className="visit-chip" onClick={() => openVisit(card.id)}>
+                    Visit
+                  </button>
+                </article>
               )
             })}
           </div>
@@ -434,28 +447,33 @@ function PersonsScreen() {
 
       {tab !== 'professors' && (
         <section>
-          <h2 className="section-label">Trump Cards & Characters</h2>
+          <h2 className="section-label">{othersLabel}</h2>
           <div className="person-grid">
             {others.map((card) => {
               const unlocked = state.cards[card.id]?.unlocked
               return (
-                <button
+                <article
                   key={card.id}
-                  type="button"
                   className={`person-card rarity-${card.rarity} ${unlocked ? '' : 'is-locked'}`}
-                  onClick={() => unlocked && openProfile(card.id)}
                 >
-                  <div className="person-art">
-                    {unlocked ? <Portrait src={card.portrait} name={card.name} /> : <div className="locked-art">🔒</div>}
-                    <span className="lv-chip">Lv {unlocked ? state.cards[card.id].level : '—'}</span>
-                    <span className="rarity-chip">{card.rarity}</span>
-                  </div>
-                  <div className="person-body">
-                    <h3>{unlocked ? card.name : 'Locked Card'}</h3>
-                    <small>{unlocked ? card.role : unlockHint(card.unlock)}</small>
-                    {unlocked && <Stars value={state.cards[card.id].stars} />}
-                  </div>
-                </button>
+                  <button type="button" className="person-open" onClick={() => unlocked && openProfile(card.id)} disabled={!unlocked}>
+                    <div className="person-art">
+                      {unlocked ? <Portrait src={card.portrait} name={card.name} /> : <div className="locked-art">🔒</div>}
+                      <span className="lv-chip">Lv. {card.canonicalLevel}</span>
+                      <span className="rarity-chip">{card.rarity}</span>
+                    </div>
+                    <div className="person-body">
+                      <h3>{unlocked ? card.name : 'Locked Card'}</h3>
+                      <small>{unlocked ? card.role : unlockHint(card.unlock)}</small>
+                      {unlocked && <Stars value={state.cards[card.id].stars} />}
+                    </div>
+                  </button>
+                  {unlocked && (
+                    <button type="button" className="visit-chip" onClick={() => openVisit(card.id)}>
+                      Visit
+                    </button>
+                  )}
+                </article>
               )
             })}
           </div>
@@ -591,7 +609,7 @@ function LibraryScreen() {
 }
 
 function ProfileView({ cardId }: { cardId: string }) {
-  const { state, closeProfile, openReader, upgrade, activateCard } = useGame()
+  const { state, closeProfile, openReader, openVisit, upgrade, activateCard } = useGame()
   const card = CARD_BY_ID[cardId]
   const progress = state.cards[cardId]
   if (!card || !progress) return null
@@ -605,14 +623,13 @@ function ProfileView({ cardId }: { cardId: string }) {
       <section className="panel profile-card">
         <div className="profile-art">
           <Portrait src={card.portrait} name={card.name} />
-          <span className="lv-chip">
-            Lv {progress.level} / {card.maxLevel}
-          </span>
+          <span className="lv-chip">Lv. {card.canonicalLevel}</span>
           <span className="rarity-chip">{card.rarity}</span>
           <Stars value={progress.stars} />
         </div>
         <h2>{card.name}</h2>
         <p className="muted">{card.role}</p>
+        <p className="ngram-caption">{NGRAM_CAPTION}</p>
         <div className="affinity">
           <h3>Club Affinity</h3>
           {CLUBS.map((club) => {
@@ -630,6 +647,9 @@ function ProfileView({ cardId }: { cardId: string }) {
           })}
         </div>
         <div className="profile-actions">
+          <button type="button" className="btn gold" onClick={() => openVisit(card.id)}>
+            Visit & Converse
+          </button>
           <button type="button" className="btn gold" onClick={() => upgrade(card.id)}>
             Upgrade Card · {nextCost} Ink
           </button>
@@ -661,11 +681,11 @@ function ProfileView({ cardId }: { cardId: string }) {
             <em>{card.eraYears}</em>
           </article>
           <article>
-            <small>Mastery</small>
-            <strong>
-              Lv {progress.level} / {card.maxLevel}
-            </strong>
-            <em>{mastery}% to next rank</em>
+            <small>Canonical Level</small>
+            <strong>Lv. {card.canonicalLevel}</strong>
+            <em>
+              Mastery {progress.level} / {card.maxLevel} · {mastery}%
+            </em>
           </article>
         </div>
         <div className="meter gold">
@@ -790,7 +810,8 @@ function LevelsScreen() {
     { key: 'quotes', label: 'Famous Quotes', value: state.xpBySource.quotes, color: '#b48cff' },
     { key: 'exams', label: 'Lyceum Exams', value: state.xpBySource.exams, color: '#4ea3ff' },
     { key: 'cards', label: 'Trump Cards', value: state.xpBySource.cards, color: '#3dcc7a' },
-  ].filter((item) => item.value > 0 || item.key !== 'cards')
+    { key: 'visits', label: 'First Visits', value: state.xpBySource.visits ?? 0, color: '#ffb86b' },
+  ].filter((item) => item.value > 0 || (item.key !== 'cards' && item.key !== 'visits'))
   const sourceTotal = Math.max(
     1,
     sources.reduce((sum, item) => sum + item.value, 0),
@@ -1158,6 +1179,60 @@ function ReaderModal({ bookId }: { bookId: string }) {
             </button>
           )}
         </footer>
+      </div>
+    </div>
+  )
+}
+
+function VisitModal({ cardId }: { cardId: string }) {
+  const { state, closeVisit } = useGame()
+  const card = CARD_BY_ID[cardId]
+  const dialogue = dialogueFor(cardId)
+  const [topicId, setTopicId] = useState<string | null>(null)
+  if (!card || !dialogue) return null
+  const club = card.clubId ? CLUB_BY_ID[card.clubId] : null
+  const topic = dialogue.topics.find((item) => item.id === topicId)
+  const speech = topic
+    ? topic.id === 'club'
+      ? `${topic.reply} ${clubAdvice(state.clubId)}`
+      : topic.reply
+    : greetingFor(cardId, state.clubId)
+  const visited = (state.visitedCardIds ?? []).includes(cardId)
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Visit ${card.name}`}>
+      <div className="modal visit-modal">
+        <header className="visit-head">
+          <Portrait src={card.portrait} name={card.name} />
+          <div>
+            <p className="kicker">{card.role}</p>
+            <h2>{card.name}</h2>
+            <p className="muted">
+              Lv. {card.canonicalLevel}
+              {club ? ` · ${club.name}` : ''}
+              {card.specialty ? ` · ${card.specialty}` : ''}
+            </p>
+            {visited && <span className="visit-badge">First Visit Bonus claimed</span>}
+          </div>
+          <button type="button" className="btn ghost" onClick={closeVisit}>
+            Farewell
+          </button>
+        </header>
+        <blockquote className="speech-box">
+          <p>{speech}</p>
+        </blockquote>
+        <div className="visit-topics">
+          {dialogue.topics.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`choice ${topicId === item.id ? 'on' : ''}`}
+              onClick={() => setTopicId(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   )
