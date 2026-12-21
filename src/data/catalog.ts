@@ -810,6 +810,24 @@ const CARD_DEFS: Omit<CardDef, 'canonicalLevel'>[] = [
     blurb: 'Caught between obedience and grief, she becomes the play\'s most fragile witness.',
     maxLevel: 16,
   },
+  {
+    id: 'juliet',
+    name: 'Juliet',
+    kind: 'character',
+    rarity: 'epic',
+    clubId: 'echo',
+    role: 'Fictional Character · Daughter of the Capulets',
+    era: 'Renaissance Drama',
+    eraYears: 'c. 1595 · Verona',
+    quotePower: 1320,
+    examHint: 7,
+    linkedBookIds: [],
+    quoteIds: [],
+    unlock: { type: 'campaign', missionId: 'verona-m1' },
+    affinity: { echo: 90, scales: 64, loom: 60, cipher: 55 },
+    blurb: 'Alive, heart beating fast. The one true face among the masks at the Capulet feast.',
+    maxLevel: 16,
+  },
 ]
 
 /** Google Books Ngram (en-2019, 1900–2019), anchored at William Shakespeare = Lv. 60. */
@@ -836,6 +854,7 @@ export const NGRAM_LEVELS: Record<string, number> = {
   sancho: 38,
   valjean: 38,
   elizabeth: 32,
+  juliet: 50,
 }
 
 export const NGRAM_CAPTION = 'Canonical levels ranked via Google Books Ngram (Shakespeare = Lv. 60)'

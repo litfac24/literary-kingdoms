@@ -1,4 +1,4 @@
-import type { ClubId, LetterKind, PersonKind, SpoilerTag } from '../types'
+import type { ClubId, GameState, Helix, LetterKind, PersonKind, SpoilerTag, VeronaProgress } from '../types'
 import { CARD_BY_ID } from './catalog'
 import { CLUB_BY_ID } from './clubs'
 
@@ -38,6 +38,13 @@ export interface ResolvedLetter {
   glosses: GlossWord[]
   choices: LetterChoice[]
   prompt: string
+  /** Campaign label shown on the letter, e.g. 'Verona'. */
+  tag?: string
+  campaignId?: string
+  /** For kind 'mission': the mission screen holding the letter body (loaded lazily). */
+  missionRef?: { missionId: string; screenId: string }
+  /** A reply letter (e.g. Aria's answer after a clear): read-only, never asks for Accept. */
+  replyOnly?: boolean
 }
 
 interface LetterTemplate {
@@ -62,6 +69,87 @@ const KIND_LABEL: Record<LetterKind, string> = {
   episode: 'Episode',
   quote: 'Curated Quote',
   missing: 'Missing Word',
+  mission: 'Mission Letter',
+}
+
+/**
+ * Professor Aria is an independent sender: she is not a collectible card and is not
+ * tied to a club, so her letters arrive even when clubId is null.
+ */
+export const ARIA = {
+  id: 'prof-aria',
+  name: 'Master Aria',
+  role: 'Master of Air, Wisdom and Justice · Verona',
+  kind: 'professor' as PersonKind,
+}
+
+interface CampaignLetterDef {
+  missionId: string
+  screenId: string
+  hook: string
+  delivered: (verona: VeronaProgress) => boolean
+  /** Aria's reply after a clear: no Accept, filed as read. */
+  replyOnly?: boolean
+}
+
+/** Mission letters; bodies live in the mission JSON and load when the letter opens. */
+const CAMPAIGN_LETTERS: CampaignLetterDef[] = [
+  {
+    missionId: 'verona-m1',
+    screenId: 's5',
+    hook: 'Verona · Mission 1: Meet Juliet',
+    delivered: (verona) => verona.introDone || verona.clearedMissions.includes('verona-m1'),
+  },
+  {
+    missionId: 'verona-m1',
+    screenId: 's13',
+    hook: 'Verona · Mission 1 cleared: a reply from Aria',
+    delivered: (verona) => verona.clearedMissions.includes('verona-m1'),
+    replyOnly: true,
+  },
+]
+
+export function campaignLetters(state: Pick<GameState, 'campaigns'>): ResolvedLetter[] {
+  const verona = state.campaigns?.verona
+  if (!verona) return []
+  return CAMPAIGN_LETTERS.filter((def) => def.delivered(verona))
+    .map((def) => ({
+      id: `${def.missionId}-${def.screenId}`,
+      senderId: ARIA.id,
+      senderName: ARIA.name,
+      senderRole: ARIA.role,
+      senderKind: ARIA.kind,
+      kind: 'mission' as LetterKind,
+      kindLabel: def.replyOnly ? 'Reply' : KIND_LABEL.mission,
+      hook: def.hook,
+      readingTime: '1 min',
+      spoiler: 'No Spoilers' as SpoilerTag,
+      xp: 0,
+      body: '',
+      quote: { text: '', author: '', work: '' },
+      glosses: [],
+      choices: def.replyOnly ? [] : [{ id: 'accept', label: 'Accept' }],
+      prompt: '',
+      tag: 'Verona',
+      campaignId: 'verona',
+      missionRef: { missionId: def.missionId, screenId: def.screenId },
+      replyOnly: def.replyOnly,
+    }))
+    .reverse()
+}
+
+/** Campaign letters that are replies (read-only, no Accept). */
+export function isReplyOnlyLetterId(letterId: string): boolean {
+  return CAMPAIGN_LETTERS.some((def) => def.replyOnly && `${def.missionId}-${def.screenId}` === letterId)
+}
+
+export function isCampaignLetterId(letterId: string): boolean {
+  return CAMPAIGN_LETTERS.some((def) => `${def.missionId}-${def.screenId}` === letterId)
+}
+
+/** Every letter the player can see: newest campaign letters first, then club and author letters. */
+export function allLetters(state: Pick<GameState, 'clubId' | 'campaigns'>): ResolvedLetter[] {
+  return [...campaignLetters(state), ...lettersForClub(state.clubId)]
 }
 
 const CLUB_QUOTES: Record<ClubId, LetterQuote> = {
@@ -407,8 +495,8 @@ export function letterById(letterId: string, clubId: ClubId | null): ResolvedLet
   return lettersForClub(clubId).find((letter) => letter.id === letterId) ?? null
 }
 
-export function unreadLetterCount(state: { clubId: ClubId | null; letters: Record<string, { status: string }> }) {
-  return lettersForClub(state.clubId).filter((letter) => (state.letters[letter.id]?.status ?? 'unread') === 'unread').length
+export function unreadLetterCount(state: Pick<GameState, 'clubId' | 'campaigns' | 'letters'>) {
+  return allLetters(state).filter((letter) => (state.letters[letter.id]?.status ?? 'unread') === 'unread').length
 }
 
 export function translationFeedback(letterId: string, choiceId: string): string {
@@ -487,7 +575,10 @@ export function mailboxContinuity(
   cardId: string,
   letters: Record<string, { status: string; replyId?: string }>,
   clubId: ClubId | null,
+  verona?: VeronaProgress,
+  helix?: Helix,
 ): string | null {
+  if (cardId === 'juliet') return julietContinuity(verona, helix)
   const resolved = lettersForClub(clubId).filter((letter) => letter.senderId === cardId)
   const replied = resolved
     .map((letter) => ({ letter, progress: letters[letter.id] }))
@@ -509,4 +600,18 @@ export function mailboxContinuity(
     return `인용문에 대한 당신의 답이 아직 나와 함께 있습니다. 당신은 “${stance}”라고 답했습니다.`
   }
   return `I read your reply in the post. You answered, “${stance}.”`
+}
+
+/** Juliet remembers how Romeo found her at the Capulet feast (one line per helix lean). */
+function julietContinuity(verona?: VeronaProgress, helix?: Helix): string | null {
+  if (!verona?.clearedMissions.includes('verona-m1')) return null
+  const honor = helix?.honor ?? 50
+  const defiance = helix?.defiance ?? 50
+  if (honor > defiance) {
+    return 'You found me with honest eyes, Romeo. Among all those masks, you looked for a living heart, not a pretty face.'
+  }
+  if (defiance > honor) {
+    return 'You slipped into my father’s feast to find me, Romeo. Bold. I cannot tell yet whether to thank you or to warn you.'
+  }
+  return 'You found me among the masks, Romeo, not by my face but by my beating heart. I have not decided what that makes you.'
 }
