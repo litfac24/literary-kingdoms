@@ -51,6 +51,10 @@ export interface MissionScreen {
   devNote?: string
   lines?: TextLayer[]
   line?: TextLayer
+  /** Title card shown above the screen (the tutorial's first screen). */
+  titleCard?: TextLayer
+  /** One-time tutorial hint for this screen. */
+  tutorialHint?: TextLayer
   action?: { label: TextLayer }
   choices?: MissionChoice[]
   resultNote?: string

@@ -1715,3 +1715,42 @@ body:has(> #nl-badge-frame) {
 .narration-line .story-line-text { font-style: italic; color: var(--muted); }
 .aria-hint .story-speaker { margin: 0; }
 .card-next { justify-self: end; color: var(--gold-2); font-weight: 700; }
+
+/* Tutorial (first three screens of Verona Mission 1) */
+.title-card {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid rgba(201, 162, 74, 0.55);
+  border-radius: 12px;
+  background: rgba(201, 162, 74, 0.08);
+  text-align: center;
+}
+.title-card .kicker {
+  margin: 0 0 6px;
+}
+.title-card .title-card-line {
+  font-style: italic;
+}
+.tutorial-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(201, 162, 74, 0.8);
+  background: rgba(20, 16, 10, 0.55);
+}
+.tutorial-hint p {
+  flex: 1;
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+.tutorial-hint .text-btn {
+  flex: none;
+  min-height: 40px;
+}
+.story-progress-label {
+  font-weight: 600;
+}

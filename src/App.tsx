@@ -17,6 +17,7 @@ import { PersonalLibrary } from './ui/PersonalLibrary'
 import { XpBurst } from './ui/Celebration'
 import { HelixMeter, StoryPlayer } from './ui/StoryPlayer'
 import { helixOf, VERONA_M1, veronaOf } from './game/verona'
+import { TUTORIAL_SCREENS } from './game/tutorial'
 
 /** Fame label from the card's Google Books Ngram rank (shown in the card detail only, never as a level). */
 function fameLabel(canonicalLevel: number): string {
@@ -195,7 +196,7 @@ function VeronaGate() {
   const { state, openStory } = useGame()
   const verona = veronaOf(state)
   const cleared = verona.clearedMissions.includes(VERONA_M1)
-  const started = verona.currentMissionId === VERONA_M1 && verona.currentScreenId !== null && verona.currentScreenId !== 's1'
+  const started = verona.currentMissionId === VERONA_M1 && verona.currentScreenId !== null && verona.currentScreenId !== TUTORIAL_SCREENS[0]
   const status = cleared ? '미션 1 완료 · Juliet을 만났다' : verona.introDone ? '목표: Juliet을 만나라' : '서막 · Prologue'
   return (
     <section className="panel verona-gate" aria-label="Verona">

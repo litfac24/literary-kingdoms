@@ -5,7 +5,8 @@ import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
 import { CARD_BY_ID, CARDS } from '../data/catalog'
 import { CARD_XP } from '../game/state'
 import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
-import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
+import { helixOf, INTRO_LAST_SCREEN, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
+import { hintSeen, isTutorialScreen, markHintSeen, remapIntroScreen, TUTORIAL_SCREENS } from '../game/tutorial'
 import type { Helix, ToastItem } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
@@ -205,6 +206,26 @@ function StageNote({ note, stage, level = 1 }: { note?: string; stage?: TextLaye
   return <p className="stage-note">{note}</p>
 }
 
+/** A one-time coach mark for a tutorial screen; it is marked seen as soon as it shows. */
+function TutorialHint({ screenId, hint, level }: { screenId: string; hint?: TextLayer; level: number }) {
+  const [show] = useState(() => Boolean(hint) && !hintSeen(screenId))
+  const [open, setOpen] = useState(show)
+  useEffect(() => {
+    if (show) markHintSeen(screenId)
+  }, [show, screenId])
+  if (!hint || !open) return null
+  const text = level < 10 ? hint.ko : (hint.original ?? hint.ko)
+  return (
+    <div className="tutorial-hint" role="note">
+      <span aria-hidden="true">💡</span>
+      <p lang={level < 10 ? 'ko' : 'en'}>{text}</p>
+      <button type="button" className="text-btn" onClick={() => setOpen(false)}>
+        {level < 10 ? '알겠어요' : 'Got it'}
+      </button>
+    </div>
+  )
+}
+
 function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: ScreenProps) {
   const [mask, setMask] = useState<string | null>(null)
   const label = screen.action?.label
@@ -219,6 +240,12 @@ function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: Scr
   )
   return (
     <>
+      {screen.titleCard && (
+        <div className="title-card">
+          <p className="kicker">Romeo and Juliet</p>
+          <LayeredText text={screen.titleCard} level={level} className="title-card-line" />
+        </div>
+      )}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.speaker && <Speaker name={screen.speaker} />}
       {(screen.lines ?? []).map((line, index) => (
@@ -265,6 +292,9 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
     <>
       <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.speaker && <Speaker name={screen.speaker} />}
+      {(screen.lines ?? []).map((line, index) => (
+        <LayeredText key={index} text={line} level={level} />
+      ))}
       {screen.line && <LayeredText text={screen.line} level={level} />}
       <div className="story-choices">
         {(screen.choices ?? []).map((choice) => (
@@ -627,7 +657,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
   const [notices, setNotices] = useState<ToastItem[]>([])
   // The screen on display. Kept locally so the cleared screen stays up after progress resets.
   const [localScreenId, setLocalScreenId] = useState<string | null>(
-    verona.currentMissionId === missionId ? verona.currentScreenId : null,
+    verona.currentMissionId === missionId ? remapIntroScreen(verona.currentScreenId) : null,
   )
 
   const screens = mission?.screens ?? []
@@ -680,14 +710,31 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
     onCommit: (commit) => {
       const notes = game.commitStoryScreen({ ...commit, missionId, screenId: screen.id })
       setNotices(notes)
+      if (missionId === VERONA_M1 && screen.id === INTRO_LAST_SCREEN) {
+        // The tutorial ends on Aria's letter: Accept lands on Home, and Mission 1 continues from there.
+        game.closeStory()
+        game.setScreen('home')
+        return
+      }
       if (commit.nextScreenId) setLocalScreenId(commit.nextScreenId)
     },
     onScanWrong: game.missScan,
     onFinish: game.finishStory,
     levelUp,
   }
-  const goal = displayProficiency < 10 ? `목표: ${mission.title.ko}` : `Goal: ${mission.title.original}`
-  const progressPct = Math.round(((index + 1) / screens.length) * 100)
+  // The tutorial (first three screens) has its own goal and counter; Mission 1 counts from the screen after it.
+  const tutorial = missionId === VERONA_M1 && isTutorialScreen(screen.id)
+  const missionScreens = missionId === VERONA_M1 ? screens.filter((item) => !isTutorialScreen(item.id)) : screens
+  const stepIndex = tutorial ? TUTORIAL_SCREENS.indexOf(screen.id as (typeof TUTORIAL_SCREENS)[number]) : missionScreens.findIndex((item) => item.id === screen.id)
+  const stepCount = tutorial ? TUTORIAL_SCREENS.length : missionScreens.length
+  const goal = tutorial
+    ? displayProficiency < 10
+      ? '목표: Master Aria를 만나라'
+      : 'Goal: Meet Master Aria'
+    : displayProficiency < 10
+      ? `목표: ${mission.title.ko}`
+      : `Goal: ${mission.title.original}`
+  const progressPct = Math.round(((stepIndex + 1) / stepCount) * 100)
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`Verona · ${mission.title.original}`} data-screen={screen.id} data-type={screen.type}>
@@ -696,15 +743,16 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
           <button type="button" className="text-btn story-later" onClick={game.closeStory}>
             나중에 · Later
           </button>
-          <div className="story-progress" aria-label={`Verona ${index + 1} / ${screens.length}`}>
+          <div className="story-progress" aria-label={`${tutorial ? 'Tutorial' : 'Verona'} ${stepIndex + 1} / ${stepCount}`}>
             <span className="story-progress-track">
               <span style={{ width: `${progressPct}%` }} />
             </span>
             <small>
-              {index + 1}/{screens.length}
+              {tutorial && <span className="story-progress-label">튜토리얼 </span>}
+              {stepIndex + 1}/{stepCount}
             </small>
           </div>
-          {screen.type !== 'cleared' ? <Hearts hp={verona.hp} /> : <span />}
+          {screen.type !== 'cleared' && !tutorial ? <Hearts hp={verona.hp} /> : <span />}
         </div>
         <p className="story-goal">{goal}</p>
         <HelixMeter helix={helixOf(state)} compact />
@@ -720,6 +768,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
               ))}
             </ul>
           )}
+          {tutorial && <TutorialHint key={screen.id} screenId={screen.id} hint={screen.tutorialHint} level={displayProficiency} />}
           {screen.type === 'narration' && <NarrationScreen {...props} />}
           {screen.type === 'dialogue' && <DialogueScreen {...props} />}
           {screen.type === 'letter' && <LetterScreen {...props} />}
@@ -728,7 +777,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
         </section>
       </main>
       <footer className="story-bar">
-        <SkillBelt skills={skills} level={displayProficiency} />
+        {!tutorial && <SkillBelt skills={skills} level={displayProficiency} />}
         <div className="story-action" ref={setBarNode} />
       </footer>
     </div>

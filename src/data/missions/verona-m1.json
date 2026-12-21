@@ -7,24 +7,10 @@
   },
   "screens": [
     {
-      "id": "s1",
-      "type": "narration",
-      "speaker": "Chorus",
-      "note": "A parchment unrolls over a dark Verona skyline; a voice reads the Prologue.",
-      "lines": [
-        {
-          "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
-          "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
-          "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
-          "source": "Prologue"
-        }
-      ]
-    },
-    {
       "id": "s2",
       "type": "narration",
       "speaker": "Chorus",
-      "note": "This line glows red, then the ink fades away.",
+      "note": "A parchment unrolls over a dark Verona skyline. One line glows red, then the ink fades away.",
       "lines": [
         {
           "original": "A pair of star-cross'd lovers take their life;",
@@ -43,25 +29,23 @@
           "original": "Begin",
           "ko": "시작"
         }
+      },
+      "titleCard": {
+        "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
+        "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
+        "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
+        "source": "Prologue"
+      },
+      "tutorialHint": {
+        "original": "Tap a line to switch between Korean and English.",
+        "ko": "문장을 탭하면 한국어와 영어로 바꿔 볼 수 있습니다."
       }
-    },
-    {
-      "id": "s3",
-      "type": "narration",
-      "speaker": "Master Aria",
-      "note": "Aria steps out of a gust of wind, holding a sealed letter.",
-      "lines": [
-        {
-          "original": "I am Aria. I will write to you, and you will answer with your actions.",
-          "ko": "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
-        }
-      ]
     },
     {
       "id": "s4",
       "type": "dialogue",
       "speaker": "Master Aria",
-      "note": "Two glowing strands twist around each other; two cards appear.",
+      "note": "Aria steps out of a gust of wind. Two glowing strands twist around each other; two cards appear.",
       "line": {
         "original": "Every story begins with who you are. Choose.",
         "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 선택해야 한다."
@@ -100,7 +84,17 @@
           }
         }
       ],
-      "resultNote": "The quill writes the chosen fate verse."
+      "resultNote": "The quill writes the chosen fate verse.",
+      "lines": [
+        {
+          "original": "I am Aria. I will write to you, and you will answer with your actions.",
+          "ko": "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
+        }
+      ],
+      "tutorialHint": {
+        "original": "Your choices move the Honor–Defiance bar at the top.",
+        "ko": "선택에 따라 위쪽의 명예·저항 막대가 움직입니다."
+      }
     },
     {
       "id": "s5",
@@ -116,6 +110,10 @@
           "original": "Accept",
           "ko": "수락"
         }
+      },
+      "tutorialHint": {
+        "original": "Missions arrive as letters. Accept one to start it.",
+        "ko": "미션은 편지로 도착합니다. 수락하면 미션이 시작됩니다."
       }
     },
     {
