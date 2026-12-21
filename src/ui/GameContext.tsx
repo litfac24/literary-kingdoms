@@ -1,0 +1,305 @@
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  applyExamResult,
+  assignClub,
+  collectPage,
+  createPreviewState,
+  createStarterState,
+  deriveProgress,
+  ensureCatalog,
+  openLetter,
+  refreshUnlocks,
+  replyToLetter,
+  setActiveCard,
+  toggleCommonplace,
+  updateCommonplaceNote,
+  upgradeCard,
+  visitCard,
+} from '../game/state'
+import { followUpFor, letterById } from '../data/letters'
+import { scaffoldFor } from '../data/scaffold'
+import { countSentences } from '../game/axes'
+import { clearState, loadState, saveState } from '../game/storage'
+import { levelFromXp } from '../game/xp'
+import type { ClubId, DerivedProgress, ExamId, GameState, MailboxTab, Screen, ToastItem } from '../types'
+import type { LibraryTier } from '../game/library'
+import type { Celebration } from './Celebration'
+
+export interface MailboxIntent {
+  letterId?: string
+  tab?: MailboxTab
+}
+
+function bondTotal(state: GameState) {
+  return Object.values(state.bonds ?? {}).reduce((sum, value) => sum + value, 0)
+}
+
+function celebrationFrom(before: GameState, after: GameState): Celebration | null {
+  const xp = after.xp - before.xp
+  const starXp = after.starXp - before.starXp
+  const bond = bondTotal(after) - bondTotal(before)
+  const proficiencyBefore = before.englishProficiency ?? 1
+  const proficiencyAfter = after.englishProficiency ?? 1
+  const proficiencyChanged =
+    proficiencyAfter !== proficiencyBefore || (after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length
+  if (xp <= 0 && starXp <= 0 && bond <= 0 && !proficiencyChanged) return null
+  return {
+    id: Date.now(),
+    xp: Math.max(0, xp),
+    starXp: Math.max(0, starXp),
+    bond: Math.max(0, bond),
+    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level || proficiencyAfter > proficiencyBefore,
+    proficiency: proficiencyChanged ? proficiencyAfter : 0,
+  }
+}
+
+interface GameContextValue {
+  state: GameState
+  progress: DerivedProgress
+  screen: Screen
+  setScreen: (screen: Screen) => void
+  toasts: ToastItem[]
+  dismissToast: (id: string) => void
+  readerBookId: string | null
+  openReader: (bookId: string) => void
+  closeReader: () => void
+  profileCardId: string | null
+  openProfile: (cardId: string) => void
+  closeProfile: () => void
+  visitCardId: string | null
+  openVisit: (cardId: string) => void
+  closeVisit: () => void
+  quillOpen: boolean
+  openQuill: () => void
+  closeQuill: () => void
+  collectBookPage: (bookId: string, rating: number) => void
+  chooseClub: (clubId: ClubId) => void
+  finishExam: (exam: ExamId, score: number, total: number) => { passed: boolean; earnedToken: boolean }
+  upgrade: (cardId: string) => void
+  activateCard: (cardId: string) => void
+  openMailboxLetter: (letterId: string) => void
+  answerLetter: (letterId: string, replyId: string, replyText: string, difficulty: number) => void
+  toggleSavedQuote: (letterId: string) => void
+  saveCommonplaceNote: (entryId: string, note: string) => void
+  celebration: Celebration | null
+  clearCelebration: () => void
+  previewProficiency: number | null
+  setPreviewProficiency: (level: number | null) => void
+  displayProficiency: number
+  previewLibraryTier: LibraryTier | null
+  setPreviewLibraryTier: (tier: LibraryTier | null) => void
+  mailboxIntent: MailboxIntent | null
+  openMailbox: (intent?: MailboxIntent) => void
+  clearMailboxIntent: () => void
+  lastProficiencyNotice: string | null
+  loadStarter: () => void
+  loadPreview: () => void
+  resetGame: () => void
+}
+
+const GameContext = createContext<GameContextValue | null>(null)
+
+function bootState(): GameState {
+  const loaded = loadState()
+  if (loaded) return refreshUnlocks(ensureCatalog(loaded)).state
+  return refreshUnlocks(createStarterState()).state
+}
+
+export function GameProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<GameState>(bootState)
+  const [screen, setScreen] = useState<Screen>('home')
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [readerBookId, setReaderBookId] = useState<string | null>(null)
+  const [profileCardId, setProfileCardId] = useState<string | null>(null)
+  const [visitCardId, setVisitCardId] = useState<string | null>(null)
+  const [quillOpen, setQuillOpen] = useState(false)
+  const [celebration, setCelebration] = useState<Celebration | null>(null)
+  const [previewProficiency, setPreviewProficiency] = useState<number | null>(null)
+  const [previewLibraryTier, setPreviewLibraryTier] = useState<LibraryTier | null>(null)
+  const [mailboxIntent, setMailboxIntent] = useState<MailboxIntent | null>(null)
+  const [lastProficiencyNotice, setLastProficiencyNotice] = useState<string | null>(null)
+
+  function commitReward(before: GameState, after: GameState) {
+    setState(after)
+    const next = celebrationFrom(before, after)
+    if (next) setCelebration(next)
+    if ((after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length) {
+      setLastProficiencyNotice(`영어 능숙도 Lv. ${after.englishProficiency}로 갱신되었습니다.`)
+    }
+  }
+
+  useEffect(() => {
+    saveState(state)
+  }, [state])
+
+  useEffect(() => {
+    if (toasts.length === 0) return
+    const timer = window.setTimeout(() => {
+      setToasts((current) => current.slice(1))
+    }, 3200)
+    return () => window.clearTimeout(timer)
+  }, [toasts])
+
+  const pushToasts = (items: ToastItem[]) => {
+    if (items.length === 0) return
+    setToasts((current) => [...current, ...items].slice(-3))
+  }
+
+  const value = useMemo<GameContextValue>(() => {
+    const progress = deriveProgress(state)
+    return {
+      state,
+      progress,
+      screen,
+      setScreen: (next) => {
+        if (next !== 'mailbox') setMailboxIntent(null)
+        setScreen(next)
+      },
+      toasts,
+      dismissToast: (id) => setToasts((current) => current.filter((item) => item.id !== id)),
+      readerBookId,
+      openReader: (bookId) => setReaderBookId(bookId),
+      closeReader: () => setReaderBookId(null),
+      profileCardId,
+      openProfile: (cardId) => setProfileCardId(cardId),
+      closeProfile: () => setProfileCardId(null),
+      visitCardId,
+      openVisit: (cardId) => {
+        if (!state.cards[cardId]?.unlocked) return
+        const result = visitCard(state, cardId)
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+        setVisitCardId(cardId)
+      },
+      closeVisit: () => setVisitCardId(null),
+      quillOpen,
+      openQuill: () => setQuillOpen(true),
+      closeQuill: () => setQuillOpen(false),
+      collectBookPage: (bookId, rating) => {
+        const result = collectPage(state, bookId, rating)
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+      },
+      chooseClub: (clubId) => {
+        const result = assignClub(state, clubId)
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+        setQuillOpen(false)
+      },
+      finishExam: (exam, score, total) => {
+        const result = applyExamResult(state, exam, score, total)
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+        return { passed: result.passed, earnedToken: result.earnedToken }
+      },
+      upgrade: (cardId) => {
+        const result = upgradeCard(state, cardId)
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+      },
+      activateCard: (cardId) => setState(setActiveCard(state, cardId)),
+      openMailboxLetter: (letterId) => {
+        const pack = scaffoldFor(letterId, state.clubId)
+        const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
+        setState(openLetter(state, letterId, sentences))
+      },
+      answerLetter: (letterId, replyId, replyText, difficulty) => {
+        const letter = letterById(letterId, state.clubId)
+        if (!letter) return
+        const result = replyToLetter(
+          state,
+          letterId,
+          replyId,
+          replyText,
+          followUpFor(letterId, replyId, replyText, state.clubId),
+          letter.senderId,
+          letter.xp,
+          difficulty,
+        )
+        commitReward(state, result.state)
+        pushToasts(result.toasts)
+      },
+      toggleSavedQuote: (letterId) => {
+        const letter = letterById(letterId, state.clubId)
+        if (!letter) return
+        setState(
+          toggleCommonplace(state, {
+            letterId,
+            quote: letter.quote.text,
+            author: letter.quote.author,
+            work: letter.quote.work,
+          }),
+        )
+      },
+      saveCommonplaceNote: (entryId, note) => setState(updateCommonplaceNote(state, entryId, note)),
+      celebration,
+      clearCelebration: () => setCelebration(null),
+      previewProficiency,
+      setPreviewProficiency,
+      displayProficiency: previewProficiency ?? progress.englishProficiency,
+      previewLibraryTier,
+      setPreviewLibraryTier,
+      mailboxIntent,
+      openMailbox: (intent) => {
+        if (intent?.letterId) {
+          const pack = scaffoldFor(intent.letterId, state.clubId)
+          const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
+          setState(openLetter(state, intent.letterId, sentences))
+        }
+        setMailboxIntent(intent ?? null)
+        setScreen('mailbox')
+      },
+      clearMailboxIntent: () => setMailboxIntent(null),
+      lastProficiencyNotice,
+      loadStarter: () => {
+        setCelebration(null)
+        setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
+        setLastProficiencyNotice(null)
+        setState(refreshUnlocks(createStarterState()).state)
+        setScreen('home')
+        setReaderBookId(null)
+        setProfileCardId(null)
+        setVisitCardId(null)
+        setQuillOpen(false)
+      },
+      loadPreview: () => {
+        setCelebration(null)
+        setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
+        setLastProficiencyNotice(null)
+        setState(refreshUnlocks(createPreviewState()).state)
+        setScreen('home')
+        setReaderBookId(null)
+        setProfileCardId(null)
+        setVisitCardId(null)
+        setQuillOpen(false)
+      },
+      resetGame: () => {
+        clearState()
+        setCelebration(null)
+        setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
+        setLastProficiencyNotice(null)
+        setState(refreshUnlocks(createStarterState()).state)
+        setScreen('home')
+        setReaderBookId(null)
+        setProfileCardId(null)
+        setVisitCardId(null)
+        setQuillOpen(false)
+        setToasts([])
+      },
+    }
+  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration, previewProficiency, previewLibraryTier, mailboxIntent, lastProficiencyNotice])
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>
+}
+
+export function useGame(): GameContextValue {
+  const value = useContext(GameContext)
+  if (!value) throw new Error('useGame must be used within GameProvider')
+  return value
+}
