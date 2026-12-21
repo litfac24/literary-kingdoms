@@ -53,7 +53,7 @@
       "lines": [
         {
           "original": "I am Aria, your professor. I will write to you, and you will answer with your actions.",
-          "ko": "나는 네 스승, Aria란다. 내가 편지를 쓰면, 너는 행동으로 답하게 되겠지."
+          "ko": "나는 네 스승, Aria란다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
         }
       ]
     },
@@ -64,7 +64,7 @@
       "note": "Two glowing strands twist around each other; two cards appear.",
       "line": {
         "original": "Every story begins with who you are. Choose.",
-        "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 골라 보렴."
+        "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 선택해야 한다."
       },
       "choices": [
         {
@@ -96,7 +96,7 @@
           },
           "result": {
             "original": "I'll break the law of stars to change my fate.",
-            "ko": "별이 정한 법이라도 깨고, 내 운명을 바꿀 거야."
+            "ko": "별들의 법칙을 바꿔서라도 내 운명을 바꿀 거야."
           }
         }
       ],
@@ -148,7 +148,7 @@
           "text": {
             "original": "Not having that which, having, makes them short.",
             "modernEn": "Not having the thing that would make them short.",
-            "ko": "손에 넣으면 시간이 짧아질 그것을 갖지 못해서야.",
+            "ko": "시간을 짧아지게 만들 그 무언가가 없어서 그런 거야.",
             "source": "1.1"
           }
         },
