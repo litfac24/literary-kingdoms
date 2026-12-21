@@ -3,9 +3,10 @@ import { createPortal } from 'react-dom'
 import { ARIA } from '../data/letters'
 import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
 import { CARD_BY_ID } from '../data/catalog'
+import { CARD_XP } from '../game/state'
 import { layersOf, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
-import { helixOf, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
-import type { Helix } from '../types'
+import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
+import type { Helix, ToastItem } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
 
@@ -141,6 +142,8 @@ interface ScreenProps {
   onScanWrong: () => void
   onFinish: () => void
   barNode: HTMLElement | null
+  /** New level reached by clearing the mission, shown inline on the clear screen. */
+  levelUp?: number | null
 }
 
 /** Renders the screen's buttons into the fixed bottom action bar. */
@@ -148,7 +151,14 @@ function Bar({ node, children }: { node: HTMLElement | null; children: ReactNode
   return node ? createPortal(children, node) : null
 }
 
-function StageNote({ note }: { note?: string }) {
+function StageNote({ note, stage, level = 1 }: { note?: string; stage?: TextLayer; level?: number }) {
+  if (stage) {
+    return (
+      <div className="stage-layered">
+        <LayeredText text={stage} level={level} className="stage-line" />
+      </div>
+    )
+  }
   if (!note) return null
   return <p className="stage-note">{note}</p>
 }
@@ -168,7 +178,7 @@ function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: Scr
   return (
     <>
       {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
-      <StageNote note={screen.note} />
+      <StageNote note={screen.note} stage={screen.stage} level={level} />
       {(screen.lines ?? []).map((line, index) => (
         <LayeredText key={index} text={line} level={level} />
       ))}
@@ -212,7 +222,7 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
   return (
     <>
       {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
-      <StageNote note={screen.note} />
+      <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.line && <LayeredText text={screen.line} level={level} />}
       <div className="story-choices">
         {(screen.choices ?? []).map((choice) => (
@@ -331,7 +341,7 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
     <>
       {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
       {screen.line && <LayeredText text={screen.line} level={level} />}
-      <StageNote note={screen.note} />
+      <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.target && (
         <ul className={`invitation ${used ? 'readable' : 'faded'}`} aria-label="Capulet invitation">
           {INVITATION.map((name) => (
@@ -425,7 +435,7 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
   return (
     <>
       {screen.line && <LayeredText text={screen.line} level={level} />}
-      <StageNote note={screen.note} />
+      <StageNote note={screen.note} stage={screen.stage} level={level} />
       {evolved && screen.ariaLine && (
         <div className="aria-hint">
           <span className="aria-badge">Aria</span>
@@ -469,15 +479,19 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
           <p>−1 HP · 다시 고르세요.</p>
         </div>
       )}
-      {solved && <StageNote note={screen.right?.note} />}
+      {solved && <StageNote note={screen.right?.note} stage={screen.right?.stage} level={level} />}
       <Bar node={barNode}>{bar}</Bar>
     </>
   )
 }
 
-function ClearedScreen({ screen, level, barNode, onFinish }: ScreenProps) {
-  const card = screen.rewards?.unlockCard ? CARD_BY_ID[screen.rewards.unlockCard] : null
-  const skill = screen.rewards?.skill ? SKILL_BY_ID[screen.rewards.skill] : null
+function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProps) {
+  const rewards = screen.rewards
+  const card = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
+  const skill = rewards?.skill ? SKILL_BY_ID[rewards.skill] : null
+  // Real XP: the mission reward plus the usual card-unlock XP (Juliet's card unlocks with the clear).
+  const missionXp = rewards?.xp ?? 0
+  const cardXp = card ? CARD_XP : 0
   const bar = (
       <button type="button" className="btn gold story-primary" onClick={onFinish}>
         <strong>계속 · Continue</strong>
@@ -486,42 +500,61 @@ function ClearedScreen({ screen, level, barNode, onFinish }: ScreenProps) {
   return (
     <>
       {screen.title && <LayeredText text={screen.title} level={level} className="cleared-title" />}
-      <ul className="reward-list">
-        {screen.rewards && (
-          <li>
-            <span className="reward-icon">✦</span>+{screen.rewards.xp} XP
-          </li>
-        )}
-        {skill && (
-          <li>
-            <span className="reward-icon">✧</span>
-            {skill.en} · {skill.ko}
+      {rewards && (
+        <section className="reward-xp" aria-label="XP">
+          <p className="kicker">보상 · Rewards</p>
+          <dl>
+            <div>
+              <dt>미션 완료 · Mission</dt>
+              <dd>+{missionXp} XP</dd>
+            </div>
+            {card && (
+              <div>
+                <dt>{card.name} 카드 · Card</dt>
+                <dd>+{cardXp} XP</dd>
+              </div>
+            )}
+            <div className="reward-total">
+              <dt>합계 · Total</dt>
+              <dd>{missionXp + cardXp} XP</dd>
+            </div>
+          </dl>
+          {levelUp && <p className="reward-level">Level {levelUp} 달성 · Level up</p>}
+        </section>
+      )}
+      {card && (
+        <div className="reward-row reward-card">
+          <Portrait src={card.portrait} name={card.name} />
+          <div className="reward-copy">
+            <strong>{card.name} Trump Card</strong>
+            <small>{card.role}</small>
+          </div>
+        </div>
+      )}
+      {skill && (
+        <div className="reward-row">
+          <span className="reward-icon" aria-hidden="true">✧</span>
+          <div className="reward-copy">
+            <strong>
+              {skill.en} · {skill.ko}
+            </strong>
             <small>{skill.effect}</small>
-          </li>
-        )}
-        {card && (
-          <li className="reward-card">
-            <Portrait src={card.portrait} name={card.name} />
-            <span className="reward-card-copy">
-              {card.name} Trump Card
-              <small>{card.role}</small>
-            </span>
-          </li>
-        )}
-      </ul>
+          </div>
+        </div>
+      )}
       {screen.letter && (
         <article className="parchment letter-sheet story-letter">
           <header className="story-letter-head">
             <span className="wax-seal seal-professor" aria-hidden="true" />
             <div>
               <p className="kicker">
-                Mission Letter {screen.letter.tag && <span className="campaign-tag">{screen.letter.tag}</span>}
+                Reply {screen.letter.tag && <span className="campaign-tag">{screen.letter.tag}</span>}
               </p>
               <h2>{ARIA.name}</h2>
             </div>
           </header>
           <LayeredText text={screen.letter.body} level={level} />
-          <small className="mailbox-note">편지함에도 도착했습니다 · Also delivered to your Mailbox</small>
+          <small className="mailbox-note">편지함에 읽음으로 보관됨 · Saved to your Mailbox as read</small>
         </article>
       )}
       <Bar node={barNode}>{bar}</Bar>
@@ -537,6 +570,9 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
   const verona = veronaOf(state)
   const cleared = verona.clearedMissions.includes(missionId)
   const [barNode, setBarNode] = useState<HTMLDivElement | null>(null)
+  const [levelUp, setLevelUp] = useState<number | null>(null)
+  // Skill news from the last commit, shown in the story flow (never as a pop-up over buttons).
+  const [notices, setNotices] = useState<ToastItem[]>([])
   // The screen on display. Kept locally so the cleared screen stays up after progress resets.
   const [localScreenId, setLocalScreenId] = useState<string | null>(
     verona.currentMissionId === missionId ? verona.currentScreenId : null,
@@ -554,7 +590,8 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
 
   useEffect(() => {
     if (screen?.type === 'cleared' && !cleared && screen.rewards) {
-      game.completeMission(missionId, { xp: screen.rewards.xp, skill: screen.rewards.skill })
+      const replyLetterId = screen.letter ? missionLetterId(missionId, screen.id) : undefined
+      setLevelUp(game.completeMission(missionId, { xp: screen.rewards.xp, skill: screen.rewards.skill, replyLetterId }))
     }
   }, [screen?.id, cleared])
 
@@ -589,11 +626,13 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
     skills,
     barNode,
     onCommit: (commit) => {
-      game.commitStoryScreen({ ...commit, missionId, screenId: screen.id })
+      const notes = game.commitStoryScreen({ ...commit, missionId, screenId: screen.id })
+      setNotices(notes)
       if (commit.nextScreenId) setLocalScreenId(commit.nextScreenId)
     },
     onScanWrong: game.missScan,
     onFinish: game.finishStory,
+    levelUp,
   }
   const title = layersOf(mission.title, displayProficiency)[0]?.value
   const inIntro = !verona.introDone && index <= screens.findIndex((item) => item.id === 's5')
@@ -614,6 +653,15 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
       </header>
       <main className="story-body">
         <section key={screen.id} className={`story-screen story-${screen.type}`}>
+          {notices.length > 0 && (
+            <ul className="story-notices" role="status">
+              {notices.map((item) => (
+                <li key={item.id}>
+                  <span aria-hidden="true">✧</span> <strong>{item.title}</strong> · {item.detail}
+                </li>
+              ))}
+            </ul>
+          )}
           {screen.type === 'narration' && <NarrationScreen {...props} />}
           {screen.type === 'dialogue' && <DialogueScreen {...props} />}
           {screen.type === 'letter' && <LetterScreen {...props} />}
@@ -630,7 +678,19 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
 }
 
 /** Opens a mission letter from the Mailbox (body is read from the lazily loaded mission file). */
-export function MissionLetterReader({ letterId, missionId, screenId, onClose }: { letterId: string; missionId: string; screenId: string; onClose: () => void }) {
+export function MissionLetterReader({
+  letterId,
+  missionId,
+  screenId,
+  replyOnly = false,
+  onClose,
+}: {
+  letterId: string
+  missionId: string
+  screenId: string
+  replyOnly?: boolean
+  onClose: () => void
+}) {
   const { state, displayProficiency, acceptMissionLetter } = useGame()
   const { mission } = useMission(missionId)
   const screen = mission?.screens.find((item) => item.id === screenId)
@@ -647,7 +707,7 @@ export function MissionLetterReader({ letterId, missionId, screenId, onClose }: 
         <Portrait name={ARIA.name} />
         <div>
           <p className="kicker">
-            Mission Letter {tag && <span className="campaign-tag">{tag}</span>}
+            {replyOnly ? 'Reply' : 'Mission Letter'} {tag && <span className="campaign-tag">{tag}</span>}
           </p>
           <h2>{ARIA.name}</h2>
           <small>{ARIA.role}</small>
@@ -657,7 +717,9 @@ export function MissionLetterReader({ letterId, missionId, screenId, onClose }: 
         {body ? <LayeredText text={body} level={displayProficiency} /> : <p className="story-loading">…</p>}
       </article>
       <div className="mission-letter-actions">
-        {accepted ? (
+        {replyOnly ? (
+          <p className="mailbox-note">답장 · Reply — 수락할 필요 없음 · No action needed</p>
+        ) : accepted ? (
           <p className="mailbox-note">수락함 · Accepted</p>
         ) : (
           <button type="button" className="btn gold" onClick={() => acceptMissionLetter(letterId)}>

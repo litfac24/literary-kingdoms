@@ -43,8 +43,10 @@ export interface MissionScreen {
   id: string
   type: 'narration' | 'dialogue' | 'letter' | 'skill' | 'cleared'
   speaker?: string
-  /** Stage direction shown to the player. */
+  /** Stage direction shown to the player (English only, s1–s8). */
   note?: string
+  /** Short in-world stage direction in layers (English / Korean). */
+  stage?: TextLayer
   /** Editor-only direction from the spec; never rendered. */
   devNote?: string
   lines?: TextLayer[]
@@ -69,7 +71,7 @@ export interface MissionScreen {
   targets?: ScanTarget[]
   /** Shown after a wrong scan: the scene line, then the HP notice. */
   wrong?: { line?: TextLayer; devNote?: string }
-  right?: { note?: string }
+  right?: { note?: string; stage?: TextLayer }
   // cleared
   title?: TextLayer
   rewards?: { xp: number; skill?: string; unlockCard?: string }

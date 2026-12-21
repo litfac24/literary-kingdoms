@@ -43,6 +43,8 @@ export interface ResolvedLetter {
   campaignId?: string
   /** For kind 'mission': the mission screen holding the letter body (loaded lazily). */
   missionRef?: { missionId: string; screenId: string }
+  /** A reply letter (e.g. Aria's answer after a clear): read-only, never asks for Accept. */
+  replyOnly?: boolean
 }
 
 interface LetterTemplate {
@@ -86,6 +88,8 @@ interface CampaignLetterDef {
   screenId: string
   hook: string
   delivered: (verona: VeronaProgress) => boolean
+  /** Aria's reply after a clear: no Accept, filed as read. */
+  replyOnly?: boolean
 }
 
 /** Mission letters; bodies live in the mission JSON and load when the letter opens. */
@@ -101,6 +105,7 @@ const CAMPAIGN_LETTERS: CampaignLetterDef[] = [
     screenId: 's13',
     hook: 'Verona · Mission 1 cleared: a reply from Aria',
     delivered: (verona) => verona.clearedMissions.includes('verona-m1'),
+    replyOnly: true,
   },
 ]
 
@@ -115,7 +120,7 @@ export function campaignLetters(state: Pick<GameState, 'campaigns'>): ResolvedLe
       senderRole: ARIA.role,
       senderKind: ARIA.kind,
       kind: 'mission' as LetterKind,
-      kindLabel: KIND_LABEL.mission,
+      kindLabel: def.replyOnly ? 'Reply' : KIND_LABEL.mission,
       hook: def.hook,
       readingTime: '1 min',
       spoiler: 'No Spoilers' as SpoilerTag,
@@ -123,13 +128,19 @@ export function campaignLetters(state: Pick<GameState, 'campaigns'>): ResolvedLe
       body: '',
       quote: { text: '', author: '', work: '' },
       glosses: [],
-      choices: [{ id: 'accept', label: 'Accept' }],
+      choices: def.replyOnly ? [] : [{ id: 'accept', label: 'Accept' }],
       prompt: '',
       tag: 'Verona',
       campaignId: 'verona',
       missionRef: { missionId: def.missionId, screenId: def.screenId },
+      replyOnly: def.replyOnly,
     }))
     .reverse()
+}
+
+/** Campaign letters that are replies (read-only, no Accept). */
+export function isReplyOnlyLetterId(letterId: string): boolean {
+  return CAMPAIGN_LETTERS.some((def) => def.replyOnly && `${def.missionId}-${def.screenId}` === letterId)
 }
 
 export function isCampaignLetterId(letterId: string): boolean {

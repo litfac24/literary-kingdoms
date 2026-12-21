@@ -218,13 +218,17 @@
       "id": "s9",
       "type": "skill",
       "speaker": "Capulet servant",
+      "stage": {
+        "original": "The Capulet invitation is written in faded ink.",
+        "ko": "캐풀렛가의 초대장이 바랜 잉크로 쓰여 있다."
+      },
+      "devNote": "The Capulet invitation appears in faded ink. Using Examine makes the names readable; the player then taps Rosaline. (In the play, Rosaline is on the list and Juliet is not.)",
       "line": {
         "original": "I pray, sir, can you read?",
         "modernEn": "Excuse me, sir, can you read?",
         "ko": "실례지만 나리, 글을 읽을 줄 아십니까?",
         "source": "1.2"
       },
-      "note": "The Capulet invitation appears in faded ink. Using Examine makes the names readable; the player then taps Rosaline. (In the play, Rosaline is on the list and Juliet is not.)",
       "requires": "examine",
       "target": "Rosaline",
       "hint": {
@@ -245,7 +249,11 @@
       "id": "s10",
       "type": "narration",
       "speaker": "Romeo",
-      "note": "A mask rack outside the Capulet house; Mercutio and Benvolio wait. The player chooses a mask (cosmetic only).",
+      "stage": {
+        "original": "Outside the Capulet house, Mercutio and Benvolio wait beside a rack of masks.",
+        "ko": "캐풀렛가 앞, 머큐쇼와 벤볼리오가 가면 걸이 옆에서 기다린다."
+      },
+      "devNote": "A mask rack outside the Capulet house; Mercutio and Benvolio wait. The player chooses a mask (cosmetic only).",
       "maskChoice": [
         "Moon",
         "Falcon",
@@ -264,8 +272,12 @@
     {
       "id": "s11",
       "type": "skill",
-      "note": "Capulet guards stop masked guests. Using Masque lets Romeo pass.",
       "requires": "masque",
+      "stage": {
+        "original": "Capulet guards stop every guest at the door.",
+        "ko": "캐풀렛가 경비병들이 문 앞에서 손님마다 멈춰 세운다."
+      },
+      "devNote": "Capulet guards stop masked guests. Using Masque lets Romeo pass.",
       "hint": {
         "original": "Guests here must be in disguise.",
         "ko": "이곳 손님은 변장을 해야 합니다."
@@ -275,7 +287,11 @@
       "id": "s12",
       "type": "skill",
       "mode": "scan",
-      "note": "A dark, crowded hall; four masked girls in the same dress. Torch evolves into Examine Body.",
+      "stage": {
+        "original": "A dark, crowded hall. Four masked girls wear the same dress.",
+        "ko": "어둡고 붐비는 홀. 가면 쓴 소녀 넷이 똑같은 드레스를 입고 있다."
+      },
+      "devNote": "A dark, crowded hall; four masked girls in the same dress. Torch evolves into Examine Body.",
       "line": {
         "original": "O, she doth teach the torches to burn bright!",
         "modernEn": "She makes the torches burn brighter!",
@@ -349,7 +365,10 @@
         "devNote": "Lose 1 HP (minimum 1) and try again."
       },
       "right": {
-        "note": "The other fakes vanish, and Juliet's mask falls."
+        "stage": {
+          "original": "The other fakes vanish, and Juliet's mask falls.",
+          "ko": "나머지 가짜들이 사라지고, 줄리엣의 가면이 떨어진다."
+        }
       }
     },
     {

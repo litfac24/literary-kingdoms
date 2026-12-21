@@ -111,9 +111,11 @@ export function MailboxScreen() {
     return letters.filter((letter) => {
       const status = statusOf(state.letters, letter.id)
       if (tab === 'unread' && status !== 'unread') return false
-      if (tab === 'awaiting' && status !== 'read') return false
       // Mission letters are accepted, not answered: once read they wait in "Awaiting Reply" until accepted.
-      if (tab === 'archive' && status !== 'replied') return false
+      // Reply-only letters (Aria's answer after a clear) need nothing, so once read they go to the archive.
+      const done = status === 'replied' || (letter.replyOnly === true && status === 'read')
+      if (tab === 'awaiting' && (status !== 'read' || done)) return false
+      if (tab === 'archive' && !done) return false
       if (filter === 'professors' && letter.senderKind !== 'professor') return false
       if (filter === 'authors' && letter.senderKind === 'professor') return false
       return true
@@ -138,6 +140,7 @@ export function MailboxScreen() {
         letterId={openMission.id}
         missionId={openMission.missionRef.missionId}
         screenId={openMission.missionRef.screenId}
+        replyOnly={openMission.replyOnly}
         onClose={closeReader}
       />
     )

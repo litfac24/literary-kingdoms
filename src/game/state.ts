@@ -494,6 +494,13 @@ export function setActiveCard(state: GameState, cardId: string): GameState {
   return { ...state, activeCardId: cardId, demo: 'play' }
 }
 
+/** Marks a letter read without adding to sentencesRead (mission and reply letters carry no quotation). */
+export function markLetterRead(state: GameState, letterId: string): GameState {
+  const current = state.letters[letterId]
+  if (current?.status === 'read' || current?.status === 'replied') return state
+  return { ...state, letters: { ...state.letters, [letterId]: { status: 'read' } } }
+}
+
 export function openLetter(state: GameState, letterId: string, sentences = 1): GameState {
   const current = state.letters[letterId]
   if (current?.status === 'read' || current?.status === 'replied') return state

@@ -7,6 +7,7 @@ import {
   createStarterState,
   deriveProgress,
   ensureCatalog,
+  markLetterRead,
   openLetter,
   refreshUnlocks,
   replyToLetter,
@@ -100,9 +101,11 @@ interface GameContextValue {
   /** Closes the story after Mission 1 and offers Talking Quill sorting to players without a club. */
   finishStory: () => void
   beginMission: (missionId: string, firstScreenId: string) => void
-  commitStoryScreen: (commit: ScreenCommit) => void
+  /** Saves a story screen; returns its notices (new skill, evolved skill) for the story to show inline. */
+  commitStoryScreen: (commit: ScreenCommit) => ToastItem[]
   missScan: () => void
-  completeMission: (missionId: string, rewards: { xp: number; skill?: string }) => void
+  /** Clears the mission; returns the new level when the clear levels the player up. */
+  completeMission: (missionId: string, rewards: { xp: number; skill?: string; replyLetterId?: string }) => number | null
   acceptMissionLetter: (letterId: string) => void
   loadStarter: () => void
   loadPreview: () => void
@@ -219,7 +222,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       activateCard: (cardId) => setState(setActiveCard(state, cardId)),
       openMailboxLetter: (letterId) => {
         if (isCampaignLetterId(letterId)) {
-          setState(openLetter(state, letterId, 1))
+          // Mission letters are not literary reading: no quotation, so sentencesRead stays put.
+          setState(markLetterRead(state, letterId))
           return
         }
         const pack = scaffoldFor(letterId, state.clubId)
@@ -265,7 +269,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       mailboxIntent,
       openMailbox: (intent) => {
         if (intent?.letterId && isCampaignLetterId(intent.letterId)) {
-          setState(openLetter(state, intent.letterId, 1))
+          setState(markLetterRead(state, intent.letterId))
         } else if (intent?.letterId) {
           const pack = scaffoldFor(intent.letterId, state.clubId)
           const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
@@ -288,16 +292,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (next !== state) setState(next)
       },
       commitStoryScreen: (commit) => {
+        // No global toasts while the story is open: they would queue behind the overlay and
+        // pop up later over the Mailbox. The story shows them inline instead.
         const result = commitScreen(state, commit)
         setState(result.state)
-        pushToasts(result.toasts)
+        return result.toasts
       },
       missScan: () => setState(scanWrong(state)),
       completeMission: (missionId, rewards) => {
+        // Rewards are shown inline on the clear screen, so no XP burst or toasts here:
+        // they would cover the story header and buttons.
         const result = clearMission(state, missionId, rewards)
-        if (result.state === state) return
-        commitReward(state, result.state)
-        pushToasts(result.toasts)
+        if (result.state === state) return null
+        setState(result.state)
+        return result.levelUp
       },
       acceptMissionLetter: (letterId) => {
         if (state.letters[letterId]?.status === 'replied') return

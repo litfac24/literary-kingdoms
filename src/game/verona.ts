@@ -1,6 +1,6 @@
 import { SKILL_BY_ID } from '../data/skills'
 import type { GameState, Helix, ToastItem, VeronaProgress } from '../types'
-import { addXp, refreshUnlocks, toast } from './state'
+import { addXp, markLetterRead, refreshUnlocks, toast } from './state'
 import { levelFromXp, rankForLevel } from './xp'
 
 export const VERONA_M1 = 'verona-m1'
@@ -157,10 +157,10 @@ export function scanWrong(state: GameState): GameState {
 export function clearMission(
   state: GameState,
   missionId: string,
-  rewards: { xp: number; skill?: string },
-): { state: GameState; toasts: ToastItem[] } {
+  rewards: { xp: number; skill?: string; replyLetterId?: string },
+): { state: GameState; toasts: ToastItem[]; levelUp: number | null } {
   const verona = veronaOf(state)
-  if (verona.clearedMissions.includes(missionId)) return { state, toasts: [] }
+  if (verona.clearedMissions.includes(missionId)) return { state, toasts: [], levelUp: null }
   const beforeLevel = levelFromXp(state.xp).level
   let next = withVerona(state, {
     introDone: true,
@@ -180,7 +180,10 @@ export function clearMission(
   const refreshed = refreshUnlocks(next)
   next = refreshed.state
   toasts.push(...refreshed.toasts.filter((item) => item.tone !== 'level'))
+  // Aria's reply is shown in full on the clear screen, so it is filed as read (no reading count: no quotation).
+  if (rewards.replyLetterId) next = markLetterRead(next, rewards.replyLetterId)
   const afterLevel = levelFromXp(next.xp).level
-  if (afterLevel > beforeLevel) toasts.push(toast(`Level ${afterLevel}`, rankForLevel(afterLevel).rankName, 'level'))
-  return { state: next, toasts }
+  const levelUp = afterLevel > beforeLevel ? afterLevel : null
+  if (levelUp) toasts.push(toast(`Level ${levelUp}`, rankForLevel(levelUp).rankName, 'level'))
+  return { state: next, toasts, levelUp }
 }
