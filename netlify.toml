@@ -1,0 +1,13 @@
+# Netlify build settings: production deploys and a deploy preview for every pull request.
+# The app is a static Vite build: no backend, no login, no environment variables.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Vite 8, Rolldown and oxlint require Node ^20.19.0 || >=22.12.0.
+  NODE_VERSION = "22"
+
+# No SPA redirect: the app has no client-side routing. Screens are React state
+# and the URL path never changes, so every visit loads /index.html directly.
