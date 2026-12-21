@@ -215,7 +215,7 @@ function VeronaGate() {
   const verona = veronaOf(state)
   const cleared = verona.clearedMissions.includes(VERONA_M1)
   const started = verona.currentMissionId === VERONA_M1 && verona.currentScreenId !== null && verona.currentScreenId !== 's1'
-  const status = cleared ? 'Mission 1 cleared · 줄리엣을 만났다' : verona.introDone ? 'Mission 1 · 줄리엣을 만나라' : 'Prologue · 서막'
+  const status = cleared ? 'Mission 1 cleared · Juliet을 만났다' : verona.introDone ? 'Mission 1 · Juliet을 만나라' : 'Prologue · 서막'
   const skills = state.skills ?? []
   return (
     <section className="panel verona-gate" aria-label="Verona">

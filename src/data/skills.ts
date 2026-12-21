@@ -38,7 +38,7 @@ export const SKILLS: SkillDef[] = [
     line: {
       original: "The feast is at the great rich Capulet's. Go, and compare her face with some that I shall show.",
       modernEn: "The party is at rich Capulet's house. Go, and compare her face with the others I'll show you.",
-      ko: '잔치는 부유한 캐풀렛 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.',
+      ko: '잔치는 부유한 Capulet 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.',
       source: '1.2 (adapted)',
       speaker: 'Benvolio',
     },
@@ -62,7 +62,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'examine-body',
     en: 'Examine Body',
-    ko: '몸 살피기',
+    ko: '신체 관찰',
     effect: "See a being's true identity",
     earned: 'Screen 12',
     line: {
@@ -72,7 +72,7 @@ export const SKILLS: SkillDef[] = [
       source: '1.5',
       speaker: 'Romeo',
     },
-    terms: ['examine body', '몸 살피기'],
+    terms: ['examine body', '신체 관찰'],
   },
   {
     id: 'pilgrim',
