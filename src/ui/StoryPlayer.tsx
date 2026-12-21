@@ -86,7 +86,7 @@ export function HelixMeter({ helix, compact = false }: { helix: Helix; compact?:
       </svg>
       <span className="helix-values">
         <b className="honor">명예 {helix.honor}</b>
-        <b className="defiance">거역 {helix.defiance}</b>
+        <b className="defiance">저항 {helix.defiance}</b>
       </span>
     </div>
   )
@@ -237,7 +237,7 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
             {choice.text.modernEn && layersOf(choice.text, level)[1]?.key !== 'modernEn' && <small className="choice-gloss">{choice.text.modernEn}</small>}
             {(choice.helixSet || choice.helixShift) && (
               <span className={`strand-tag ${choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')}`}>
-                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? '명예 Honor' : '거역 Defiance'}
+                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? '명예 Honor' : '저항 Defiance'}
               </span>
             )}
           </button>

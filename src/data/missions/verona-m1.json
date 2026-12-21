@@ -3,7 +3,7 @@
   "kingdom": "verona",
   "title": {
     "original": "Meet Juliet",
-    "ko": "줄리엣을 만나라"
+    "ko": "Juliet을 만나라"
   },
   "screens": [
     {
@@ -15,7 +15,7 @@
         {
           "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
           "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
-          "ko": "품위가 똑같은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있었으니.",
+          "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
           "source": "Prologue"
         }
       ]
@@ -34,7 +34,7 @@
         },
         {
           "original": "The ending is not yet written. The quill is yours.",
-          "ko": "결말은 아직 쓰이지 않았다. 깃펜은 당신의 것이다.",
+          "ko": "깃펜을 어떻게 쓸지는 스스로 결정해라.",
           "speaker": "Narrator"
         }
       ],
@@ -48,23 +48,23 @@
     {
       "id": "s3",
       "type": "narration",
-      "speaker": "Professor Aria",
+      "speaker": "Master Aria",
       "note": "Aria steps out of a gust of wind, holding a sealed letter.",
       "lines": [
         {
           "original": "I am Aria, your professor. I will write to you, and you will answer with your actions.",
-          "ko": "나는 너의 교수 아리아다. 내가 편지를 쓰면, 너는 행동으로 답하게 될 것이다."
+          "ko": "나는 네 스승, Aria란다. 내가 편지를 쓰면, 너는 행동으로 답하게 되겠지."
         }
       ]
     },
     {
       "id": "s4",
       "type": "dialogue",
-      "speaker": "Professor Aria",
+      "speaker": "Master Aria",
       "note": "Two glowing strands twist around each other; two cards appear.",
       "line": {
         "original": "Every story begins with who you are. Choose.",
-        "ko": "모든 이야기는 네가 누구인지에서 시작된다. 골라라."
+        "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 골라 보렴."
       },
       "choices": [
         {
@@ -87,7 +87,7 @@
           "id": "defiance",
           "text": {
             "original": "Defiance",
-            "ko": "거역",
+            "ko": "저항",
             "modernEn": "Breaking the rules for a goal you believe is noble."
           },
           "helixSet": {
@@ -96,7 +96,7 @@
           },
           "result": {
             "original": "I'll break the law of stars to change my fate.",
-            "ko": "내 운명을 바꾸기 위해 별의 법이라도 깨뜨리리라."
+            "ko": "별이 정한 법이라도 깨고, 내 운명을 바꿀 거야."
           }
         }
       ],
@@ -109,7 +109,7 @@
       "tag": "Verona",
       "body": {
         "original": "Romeo, a young man who sighs all night learns nothing. Go out and look at the world with open eyes. Your mission: meet Juliet. — A.",
-        "ko": "로미오, 밤새 한숨만 쉬는 젊은이는 아무것도 배우지 못한다. 밖으로 나가 눈을 뜨고 세상을 보아라. 너의 임무: 줄리엣을 만나라. — A."
+        "ko": "Romeo, 밤새 한숨만 쉬는 젊은이는 아무것도 배우지 못한다. 밖으로 나가 눈을 뜨고 세상을 보아라. 너의 임무: Juliet을 만나라. — A."
       },
       "action": {
         "label": {
@@ -127,7 +127,7 @@
         {
           "original": "If ever you disturb our streets again, / Your lives shall pay the forfeit of the peace.",
           "modernEn": "If you fight in our streets again, you will pay with your lives.",
-          "ko": "다시 한 번 거리를 어지럽히면, 그 대가는 너희의 목숨이 될 것이다.",
+          "ko": "다시 한번 거리를 어지럽히면, 그 대가는 너희의 목숨이 될 것이다.",
           "source": "1.1"
         }
       ]
@@ -139,7 +139,7 @@
       "line": {
         "original": "What sadness lengthens Romeo's hours?",
         "modernEn": "What sadness makes your days feel so long?",
-        "ko": "무슨 슬픔이 로미오의 시간을 그리도 길게 하는가?",
+        "ko": "무슨 슬픔이 Romeo의 시간을 그토록 더디게 흐르게 하는가?",
         "source": "1.1"
       },
       "choices": [
@@ -148,7 +148,7 @@
           "text": {
             "original": "Not having that which, having, makes them short.",
             "modernEn": "Not having the thing that would make them short.",
-            "ko": "가지면 시간을 짧게 해 줄 것을 갖지 못해서지.",
+            "ko": "손에 넣으면 시간이 짧아질 그것을 갖지 못해서야.",
             "source": "1.1"
           }
         },
@@ -162,7 +162,7 @@
           },
           "ariaHint": {
             "original": "Lovely sounds, Romeo. Do you feel any of it?",
-            "ko": "소리는 아름답구나, 로미오. 진심이 담겨 있니?"
+            "ko": "말은 참 아름답구나, Romeo. 그 안에 진심이 있니?"
           }
         },
         {
@@ -182,7 +182,7 @@
       "line": {
         "original": "Be ruled by me; forget to think of her.",
         "modernEn": "Listen to me. Stop thinking about her.",
-        "ko": "내 말을 듣게. 그녀를 잊어버려.",
+        "ko": "내 말을 듣게. 그녀를 잊게.",
         "source": "1.1"
       },
       "choices": [
@@ -190,7 +190,7 @@
           "id": "honor",
           "text": {
             "original": "I gave my heart to Rosaline. I'll stay true.",
-            "ko": "나는 로자린에게 마음을 주었다. 끝까지 지킬 거야."
+            "ko": "나는 Rosaline에게 마음을 줬어. 끝까지 지킬 거야."
           },
           "helixShift": "honor"
         },
@@ -220,7 +220,7 @@
       "speaker": "Capulet servant",
       "stage": {
         "original": "The Capulet invitation is written in faded ink.",
-        "ko": "캐풀렛가의 초대장이 바랜 잉크로 쓰여 있다."
+        "ko": "Capulet가의 초대장이 바랜 잉크로 쓰여 있다."
       },
       "devNote": "The Capulet invitation appears in faded ink. Using Examine makes the names readable; the player then taps Rosaline. (In the play, Rosaline is on the list and Juliet is not.)",
       "line": {
@@ -239,7 +239,7 @@
         "speaker": "Benvolio",
         "line": {
           "original": "The feast is at the great rich Capulet's. Go, and compare her face with some that I shall show.",
-          "ko": "잔치는 부유한 캐풀렛 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.",
+          "ko": "잔치는 부유한 Capulet 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.",
           "source": "1.2 (adapted)"
         }
       },
@@ -251,7 +251,7 @@
       "speaker": "Romeo",
       "stage": {
         "original": "Outside the Capulet house, Mercutio and Benvolio wait beside a rack of masks.",
-        "ko": "캐풀렛가 앞, 머큐쇼와 벤볼리오가 가면 걸이 옆에서 기다린다."
+        "ko": "Capulet가 앞, Mercutio와 Benvolio가 가면 걸이 옆에서 기다린다."
       },
       "devNote": "A mask rack outside the Capulet house; Mercutio and Benvolio wait. The player chooses a mask (cosmetic only).",
       "maskChoice": [
@@ -263,7 +263,7 @@
         {
           "original": "Give me a torch: I am not for this ambling;",
           "modernEn": "Give me a torch to carry. I'm not in the mood to dance.",
-          "ko": "나에게 횃불을 주게. 나는 춤추고 다닐 기분이 아니야.",
+          "ko": "나에게 횃불을 주게. 춤추며 돌아다닐 기분이 아닐세.",
           "source": "1.4"
         }
       ],
@@ -275,7 +275,7 @@
       "requires": "masque",
       "stage": {
         "original": "Capulet guards stop every guest at the door.",
-        "ko": "캐풀렛가 경비병들이 문 앞에서 손님마다 멈춰 세운다."
+        "ko": "Capulet가 경비병들이 문 앞에서 손님마다 멈춰 세운다."
       },
       "devNote": "Capulet guards stop masked guests. Using Masque lets Romeo pass.",
       "hint": {
@@ -305,14 +305,14 @@
       },
       "ariaLine": {
         "original": "You're not looking at faces anymore, Romeo. You're seeing what they are.",
-        "ko": "너는 이제 얼굴을 보는 게 아니야, 로미오. 그들이 무엇인지를 보는 거지."
+        "ko": "이제 너는 얼굴을 보는 게 아니구나, Romeo. 그들이 무엇인지를 보는 거란다."
       },
       "targets": [
         {
           "id": "ghoul",
           "label": {
             "original": "Ghoul",
-            "ko": "굴"
+            "ko": "구울"
           },
           "scan": {
             "original": "Hungry, hiding under a mask.",
@@ -360,14 +360,14 @@
       "wrong": {
         "line": {
           "original": "The fake dissolves into laughing smoke.",
-          "ko": "가짜가 깔깔 웃는 연기로 흩어진다."
+          "ko": "가짜가 깔깔 웃는 연기가 되어 흩어진다."
         },
         "devNote": "Lose 1 HP (minimum 1) and try again."
       },
       "right": {
         "stage": {
           "original": "The other fakes vanish, and Juliet's mask falls.",
-          "ko": "나머지 가짜들이 사라지고, 줄리엣의 가면이 떨어진다."
+          "ko": "나머지 가짜들이 사라지고, Juliet의 가면이 떨어진다."
         }
       }
     },
@@ -376,7 +376,7 @@
       "type": "cleared",
       "title": {
         "original": "Mission cleared: you met Juliet!",
-        "ko": "미션 완료: 줄리엣을 만났다!"
+        "ko": "미션 완료: Juliet을 만났다!"
       },
       "rewards": {
         "xp": 50,
@@ -388,7 +388,7 @@
         "tag": "Verona",
         "body": {
           "original": "You saw clearly tonight. But you were not the only one watching Juliet. Something cold and hungry noticed her too. — A.",
-          "ko": "오늘 밤 너는 분명히 보았다. 하지만 줄리엣을 지켜본 건 너만이 아니었다. 차갑고 굶주린 무언가도 그녀를 알아봤다. — A."
+          "ko": "오늘 밤 너는 똑똑히 보았다. 하지만 Juliet을 지켜본 건 너만이 아니었다. 차갑고 굶주린 무언가도 그녀를 알아봤다. — A."
         }
       },
       "devNote": "Trigger Talking Quill club sorting for first-time players."

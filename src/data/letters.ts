@@ -78,7 +78,7 @@ const KIND_LABEL: Record<LetterKind, string> = {
  */
 export const ARIA = {
   id: 'prof-aria',
-  name: 'Professor Aria',
+  name: 'Master Aria',
   role: 'Master of Air, Wisdom and Justice · Verona',
   kind: 'professor' as PersonKind,
 }
