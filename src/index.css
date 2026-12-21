@@ -13,6 +13,8 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
   --frame: #d4af37;
   --nav-h: 74px;
+  /* Height of the host's fixed footer badge; 0 unless one is present (see below). */
+  --host-badge-h: 0px;
   --font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
   --font-literary: "AppleMyungjo", "NanumMyeongjo", Batang, "Noto Serif", "Liberation Serif", Georgia, "Palatino Linotype", serif;
@@ -44,7 +46,7 @@ p, em, small { line-height: 1.45; }
 
 .app {
   min-height: 100dvh;
-  padding: 12px 12px calc(var(--nav-h) + 28px);
+  padding: 12px 12px calc(var(--nav-h) + var(--host-badge-h) + 28px);
   max-width: 1280px;
   margin: 0 auto;
 }
@@ -854,7 +856,7 @@ p, em, small { line-height: 1.45; }
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 8px calc(8px + var(--host-badge-h) + env(safe-area-inset-bottom));
   background: rgba(7, 13, 24, 0.94);
   border-top: 1px solid var(--line);
   backdrop-filter: blur(12px);
@@ -885,7 +887,7 @@ p, em, small { line-height: 1.45; }
   background: rgba(3, 6, 12, 0.72);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: 16px 16px calc(16px + var(--host-badge-h));
   z-index: 60;
 }
 .modal {
@@ -926,7 +928,7 @@ p, em, small { line-height: 1.45; }
 .toast-stack {
   position: fixed;
   right: 12px;
-  bottom: calc(var(--nav-h) + 12px);
+  bottom: calc(var(--nav-h) + var(--host-badge-h) + 12px);
   display: grid;
   gap: 8px;
   z-index: 50;
@@ -966,7 +968,7 @@ p, em, small { line-height: 1.45; }
 }
 
 @media (max-width: 720px) {
-  .app { padding: 8px 8px calc(var(--nav-h) + 28px); }
+  .app { padding: 8px 8px calc(var(--nav-h) + var(--host-badge-h) + 28px); }
   .topbar { padding: 8px; }
   .identity-copy small, .pill { font-size: 0.68rem; }
   .library-open { grid-template-columns: 72px 1fr; }
@@ -1406,4 +1408,15 @@ p, em, small { line-height: 1.45; }
     opacity: 1;
     transform: none;
   }
+}
+
+/*
+ * Netlify's free plan injects a "Powered by Netlify" badge (a 64 px fixed iframe,
+ * bottom-right, above everything) that cannot be hidden. It covered four of the
+ * seven bottom-nav buttons on phones. When the badge is on the page, reserve its
+ * height so the nav, toasts and modals sit above it. Other hosts (Grok Build,
+ * local dev) never add this iframe, so nothing changes there.
+ */
+body:has(> #nl-badge-frame) {
+  --host-badge-h: 64px;
 }
