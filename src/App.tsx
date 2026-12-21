@@ -9,9 +9,10 @@ import { examUnlocked, isUnlocked, quotesForBook, unlockHint, bookProgressPercen
 import { curvePoints, MAX_LEVEL } from './game/xp'
 import type { ClubId, ExamId, LibraryTab, PersonsTab, Screen } from './types'
 import { mailboxContinuity, unreadLetterCount } from './data/letters'
+import { proficiencyStarText } from './game/axes'
 import { GameProvider, useGame } from './ui/GameContext'
 import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
-import { MailboxScreen } from './ui/Mailbox'
+import { DifficultyRating, MailboxScreen, PreviewLevelBar } from './ui/Mailbox'
 import { XpBurst } from './ui/Celebration'
 
 const NAV: { id: Screen; label: string }[] = [
@@ -60,15 +61,38 @@ function AppShell() {
     <div className="app" data-tier={progress.rankId} data-mail-arrival={mailArrival ? 'true' : undefined}>
       <header className="topbar">
         <div className="identity">
-          <div className={`level-badge ${game.celebration?.leveledUp ? 'level-up' : ''}`}>
-            <small>Lv.</small>
-            <span>{progress.level}</span>
+          <div className={`level-badge ${game.celebration?.leveledUp ? 'level-up' : ''}`} data-axis="english">
+            <small>영어</small>
+            <span>{progress.englishProficiency}</span>
           </div>
           <div className="identity-copy">
             <strong className="scholar-name">{state.playerName}</strong>
             <em>
               {progress.rankName} · {progress.rankStep}
             </em>
+            <div className="axis-row" aria-label="세 가지 학습 레벨">
+              <div className="axis-chip" data-axis="literary">
+                <small>문학 이해 레벨</small>
+                <strong>Lv. {progress.literaryLevel}</strong>
+                <span>
+                  {progress.sentencesRead}문장 · 다음 {progress.literaryNextThreshold}
+                </span>
+              </div>
+              <div className="axis-chip" data-axis="character">
+                <small>인물 이해 레벨</small>
+                <strong>Lv. {progress.characterLevel}</strong>
+                <span>
+                  {progress.collectedCardCount}장 · 다음 {progress.characterNextThreshold}
+                </span>
+              </div>
+              <div className={`axis-chip english ${game.celebration?.proficiency ? 'celebrating' : ''}`} data-axis="english-stars">
+                <small>영어 능숙도</small>
+                <strong>
+                  {proficiencyStarText(progress.englishProficiency)} Lv. {progress.englishProficiency}
+                </strong>
+                <span>난이도 평가로 조정</span>
+              </div>
+            </div>
             <div className={`xp-track ${game.celebration && game.celebration.xp > 0 ? 'celebrating' : ''}`} aria-label="Experience toward next level">
               <span style={{ width: `${xpPct}%` }} />
             </div>
@@ -183,9 +207,9 @@ function HomeScreen() {
   const unlockedCards = collectibleCards.filter((card) => state.cards[card.id]?.unlocked).sort(byCanonicalLevel)
   const featuredCards = unlockedCards.slice(0, 4)
   const lockedCardSlots = Math.max(0, 4 - featuredCards.length)
-  const pageGoal = Math.max(20, Math.ceil((state.pagesCollected + 8) / 10) * 10)
-  const pagePct = Math.min(100, Math.round((state.pagesCollected / pageGoal) * 100))
-  const starPct = Math.min(100, Math.round((progress.unlockedCardCount / Math.max(progress.cardsNeededForNextStar, 1)) * 100))
+  const literaryPct = Math.min(100, Math.round((progress.literaryIntoLevel / 8) * 100))
+  const characterPct = Math.min(100, Math.round((progress.collectedCardCount / Math.max(progress.characterNextThreshold, 1)) * 100))
+  const englishPct = Math.min(100, Math.round((progress.englishProficiency / 20) * 100))
 
   return (
     <div className="home-grid">
@@ -248,44 +272,52 @@ function HomeScreen() {
         {unreadLetterCount(state) > 0 && <i className="mail-count mail-alert">{unreadLetterCount(state)}</i>}
       </button>
 
-      <section className="panel">
+      <section className="panel axis-panel">
         <header className="panel-head">
-          <h2>Two Ways to Earn XP</h2>
+          <h2>세 가지 학습 레벨</h2>
         </header>
         <div className="track-row">
           <div>
-            <strong>Book Pages → User Level & XP</strong>
+            <strong>문학 이해 레벨</strong>
             <div className="meter gold">
-              <span style={{ width: `${pagePct}%` }} />
+              <span style={{ width: `${literaryPct}%` }} />
             </div>
             <small>
-              {state.pagesCollected} / {pageGoal} pages
+              {progress.sentencesRead}문장 읽음 · 다음 레벨 {progress.literaryNextThreshold}문장
             </small>
           </div>
           <div className="track-count">
-            {state.pagesCollected}
-            <small>pages collected</small>
+            Lv. {progress.literaryLevel}
+            <small>문학 이해</small>
           </div>
         </div>
         <div className="track-row">
           <div>
-            <strong>Character Cards → Star Level & XP</strong>
+            <strong>인물 이해 레벨</strong>
             <div className="meter violet">
-              <span style={{ width: `${starPct}%` }} />
+              <span style={{ width: `${characterPct}%` }} />
             </div>
             <small>
-              {progress.unlockedCardCount} {progress.unlockedCardCount === 1 ? 'card' : 'cards'} · {progress.cardsToNextStar || 0} to next star
+              {progress.collectedCardCount}장 수집 · 다음 레벨 {progress.characterNextThreshold}장
             </small>
           </div>
           <div className="track-count">
-            {progress.unlockedCardCount} / {collectibleCards.length}
-            <small>cards</small>
+            Lv. {progress.characterLevel}
+            <small>인물 이해</small>
           </div>
         </div>
-        <div className="star-line">
-          <span>Star Level</span>
-          <Stars value={progress.starLevel} />
-          <small>Next: {progress.starLevel >= 5 ? '★★★★★' : `${progress.starLevel + 1} stars`}</small>
+        <div className="track-row">
+          <div>
+            <strong>영어 능숙도</strong>
+            <div className="meter gold">
+              <span style={{ width: `${englishPct}%` }} />
+            </div>
+            <small>편지 답장과 독서 확인의 난이도 평가, 번역·어휘 정확도로 조정됩니다.</small>
+          </div>
+          <div className="track-count">
+            {proficiencyStarText(progress.englishProficiency)}
+            <small>Lv. {progress.englishProficiency}</small>
+          </div>
         </div>
       </section>
 
@@ -880,6 +912,21 @@ function LevelsScreen() {
 
   return (
     <div className="levels-layout">
+      <PreviewLevelBar />
+      <section className="panel axis-panel">
+        <header className="panel-head">
+          <h2>세 가지 학습 레벨</h2>
+        </header>
+        <p>
+          문학 이해 Lv. {progress.literaryLevel} · {progress.sentencesRead}문장 · 다음 {progress.literaryNextThreshold}
+        </p>
+        <p>
+          인물 이해 Lv. {progress.characterLevel} · {progress.collectedCardCount}장 · 다음 {progress.characterNextThreshold}
+        </p>
+        <p>
+          영어 능숙도 {proficiencyStarText(progress.englishProficiency)} Lv. {progress.englishProficiency}
+        </p>
+      </section>
       <section className="panel">
         <header className="panel-head">
           <h2>Level & XP Progression Curve</h2>
@@ -1173,10 +1220,11 @@ function ExamRunner({ exam, onExit }: { exam: ExamId; onExit: () => void }) {
 }
 
 function ReaderModal({ bookId }: { bookId: string }) {
-  const { state, closeReader, collectBookPage } = useGame()
+  const { state, closeReader, collectBookPage, lastProficiencyNotice, progress } = useGame()
   const book = BOOK_BY_ID[bookId]
   const pagesRead = state.books[bookId]?.pagesRead ?? 0
   const [cursor, setCursor] = useState(() => Math.min(pagesRead, Math.max(book.pages.length - 1, 0)))
+  const [difficulty, setDifficulty] = useState<number | null>(null)
   const page = book.pages[cursor]
   const canCollect = cursor === pagesRead && pagesRead < book.pages.length
   const quote = page?.quoteId ? QUOTE_BY_ID[page.quoteId] : null
@@ -1207,6 +1255,12 @@ function ReaderModal({ bookId }: { bookId: string }) {
             </blockquote>
           )}
         </div>
+        {canCollect && <DifficultyRating value={difficulty} onChange={setDifficulty} />}
+        {lastProficiencyNotice && (
+          <p className="proficiency-confirm" data-proficiency-confirm="true" role="status">
+            {lastProficiencyNotice} Lv. {progress.englishProficiency}
+          </p>
+        )}
         <footer>
           <button type="button" className="btn ghost" disabled={cursor === 0} onClick={() => setCursor((value) => value - 1)}>
             Previous
@@ -1215,8 +1269,11 @@ function ReaderModal({ bookId }: { bookId: string }) {
             <button
               type="button"
               className="btn gold"
+              disabled={!difficulty}
               onClick={() => {
-                collectBookPage(bookId)
+                if (!difficulty) return
+                collectBookPage(bookId, difficulty)
+                setDifficulty(null)
                 setCursor((value) => Math.min(value + 1, book.pages.length - 1))
               }}
             >

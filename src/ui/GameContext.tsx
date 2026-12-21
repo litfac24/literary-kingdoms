@@ -17,6 +17,8 @@ import {
   visitCard,
 } from '../game/state'
 import { followUpFor, letterById } from '../data/letters'
+import { scaffoldFor } from '../data/scaffold'
+import { countSentences } from '../game/axes'
 import { clearState, loadState, saveState } from '../game/storage'
 import { levelFromXp } from '../game/xp'
 import type { ClubId, DerivedProgress, ExamId, GameState, Screen, ToastItem } from '../types'
@@ -30,13 +32,18 @@ function celebrationFrom(before: GameState, after: GameState): Celebration | nul
   const xp = after.xp - before.xp
   const starXp = after.starXp - before.starXp
   const bond = bondTotal(after) - bondTotal(before)
-  if (xp <= 0 && starXp <= 0 && bond <= 0) return null
+  const proficiencyBefore = before.englishProficiency ?? 1
+  const proficiencyAfter = after.englishProficiency ?? 1
+  const proficiencyChanged =
+    proficiencyAfter !== proficiencyBefore || (after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length
+  if (xp <= 0 && starXp <= 0 && bond <= 0 && !proficiencyChanged) return null
   return {
     id: Date.now(),
     xp: Math.max(0, xp),
     starXp: Math.max(0, starXp),
     bond: Math.max(0, bond),
-    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level,
+    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level || proficiencyAfter > proficiencyBefore,
+    proficiency: proficiencyChanged ? proficiencyAfter : 0,
   }
 }
 
@@ -59,17 +66,21 @@ interface GameContextValue {
   quillOpen: boolean
   openQuill: () => void
   closeQuill: () => void
-  collectBookPage: (bookId: string) => void
+  collectBookPage: (bookId: string, rating: number) => void
   chooseClub: (clubId: ClubId) => void
   finishExam: (exam: ExamId, score: number, total: number) => { passed: boolean; earnedToken: boolean }
   upgrade: (cardId: string) => void
   activateCard: (cardId: string) => void
   openMailboxLetter: (letterId: string) => void
-  answerLetter: (letterId: string, replyId: string, replyText: string) => void
+  answerLetter: (letterId: string, replyId: string, replyText: string, difficulty: number) => void
   toggleSavedQuote: (letterId: string) => void
   saveCommonplaceNote: (entryId: string, note: string) => void
   celebration: Celebration | null
   clearCelebration: () => void
+  previewProficiency: number | null
+  setPreviewProficiency: (level: number | null) => void
+  displayProficiency: number
+  lastProficiencyNotice: string | null
   loadStarter: () => void
   loadPreview: () => void
   resetGame: () => void
@@ -92,11 +103,16 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [visitCardId, setVisitCardId] = useState<string | null>(null)
   const [quillOpen, setQuillOpen] = useState(false)
   const [celebration, setCelebration] = useState<Celebration | null>(null)
+  const [previewProficiency, setPreviewProficiency] = useState<number | null>(null)
+  const [lastProficiencyNotice, setLastProficiencyNotice] = useState<string | null>(null)
 
   function commitReward(before: GameState, after: GameState) {
     setState(after)
     const next = celebrationFrom(before, after)
     if (next) setCelebration(next)
+    if ((after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length) {
+      setLastProficiencyNotice(`영어 능숙도 Lv. ${after.englishProficiency}로 갱신되었습니다.`)
+    }
   }
 
   useEffect(() => {
@@ -143,8 +159,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       quillOpen,
       openQuill: () => setQuillOpen(true),
       closeQuill: () => setQuillOpen(false),
-      collectBookPage: (bookId) => {
-        const result = collectPage(state, bookId)
+      collectBookPage: (bookId, rating) => {
+        const result = collectPage(state, bookId, rating)
         commitReward(state, result.state)
         pushToasts(result.toasts)
       },
@@ -166,8 +182,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
         pushToasts(result.toasts)
       },
       activateCard: (cardId) => setState(setActiveCard(state, cardId)),
-      openMailboxLetter: (letterId) => setState(openLetter(state, letterId)),
-      answerLetter: (letterId, replyId, replyText) => {
+      openMailboxLetter: (letterId) => {
+        const pack = scaffoldFor(letterId, state.clubId)
+        const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
+        setState(openLetter(state, letterId, sentences))
+      },
+      answerLetter: (letterId, replyId, replyText, difficulty) => {
         const letter = letterById(letterId, state.clubId)
         if (!letter) return
         const result = replyToLetter(
@@ -178,6 +198,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
           followUpFor(letterId, replyId, replyText, state.clubId),
           letter.senderId,
           letter.xp,
+          difficulty,
         )
         commitReward(state, result.state)
         pushToasts(result.toasts)
@@ -197,8 +218,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
       saveCommonplaceNote: (entryId, note) => setState(updateCommonplaceNote(state, entryId, note)),
       celebration,
       clearCelebration: () => setCelebration(null),
+      previewProficiency,
+      setPreviewProficiency,
+      displayProficiency: previewProficiency ?? progress.englishProficiency,
+      lastProficiencyNotice,
       loadStarter: () => {
         setCelebration(null)
+        setPreviewProficiency(null)
+        setLastProficiencyNotice(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -208,6 +235,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       },
       loadPreview: () => {
         setCelebration(null)
+        setPreviewProficiency(null)
+        setLastProficiencyNotice(null)
         setState(refreshUnlocks(createPreviewState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -218,6 +247,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       resetGame: () => {
         clearState()
         setCelebration(null)
+        setPreviewProficiency(null)
+        setLastProficiencyNotice(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
         setReaderBookId(null)
@@ -227,7 +258,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setToasts([])
       },
     }
-  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration])
+  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration, previewProficiency, lastProficiencyNotice])
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>
 }

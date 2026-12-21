@@ -151,6 +151,12 @@ export interface LetterProgress {
   replyId?: string
   replyText?: string
   followUp?: string
+  difficulty?: number
+}
+
+export interface ProficiencySample {
+  rating: number
+  accuracy: number
 }
 
 export interface CommonplaceEntry {
@@ -183,6 +189,9 @@ export interface GameState {
   letters: Record<string, LetterProgress>
   commonplace: CommonplaceEntry[]
   bonds: Record<string, number>
+  sentencesRead: number
+  englishProficiency: number
+  proficiencyHistory: ProficiencySample[]
 }
 
 export interface DerivedProgress {
@@ -198,4 +207,13 @@ export interface DerivedProgress {
   unlockedCardCount: number
   quotesUnlocked: number
   booksUnlocked: number
+  literaryLevel: number
+  literaryIntoLevel: number
+  literaryNextThreshold: number
+  sentencesRead: number
+  characterLevel: number
+  collectedCardCount: number
+  characterNextThreshold: number
+  englishProficiency: number
+  englishStars: number
 }

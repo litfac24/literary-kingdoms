@@ -12,6 +12,14 @@ import type {
   XpSource,
 } from '../types'
 import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } from './xp'
+import {
+  applyProficiencyRating,
+  characterLevelFromCards,
+  countSentences,
+  letterAccuracy,
+  literaryLevelFromSentences,
+  proficiencyStars,
+} from './axes'
 
 export const PAGE_XP = 12
 export const QUOTE_XP = 40
@@ -83,6 +91,9 @@ export function createStarterState(): GameState {
     letters: {},
     commonplace: [],
     bonds: {},
+    sentencesRead: 24,
+    englishProficiency: 1,
+    proficiencyHistory: [],
   }
 }
 
@@ -135,6 +146,9 @@ export function createPreviewState(): GameState {
     letters: {},
     commonplace: [],
     bonds: {},
+    sentencesRead: 96,
+    englishProficiency: 10,
+    proficiencyHistory: [],
   }
 }
 
@@ -143,6 +157,10 @@ export function deriveProgress(state: GameState): DerivedProgress {
   const rank = rankForLevel(level)
   const unlockedCardCount = CARDS.filter((card) => card.kind !== 'professor' && state.cards[card.id]?.unlocked).length
   const stars = starLevelFromCards(unlockedCardCount)
+  const collectedCardCount = CARDS.filter((card) => state.cards[card.id]?.unlocked).length
+  const literary = literaryLevelFromSentences(state.sentencesRead ?? 0)
+  const characters = characterLevelFromCards(collectedCardCount)
+  const englishProficiency = state.englishProficiency ?? 1
   return {
     level,
     rankId: rank.rankId,
@@ -156,7 +174,28 @@ export function deriveProgress(state: GameState): DerivedProgress {
     unlockedCardCount,
     quotesUnlocked: state.unlockedQuotes.length,
     booksUnlocked: BOOKS.filter((book) => isUnlocked(state, book.unlock)).length,
+    literaryLevel: literary.level,
+    literaryIntoLevel: literary.intoLevel,
+    literaryNextThreshold: literary.nextThreshold,
+    sentencesRead: state.sentencesRead ?? 0,
+    characterLevel: characters.level,
+    collectedCardCount,
+    characterNextThreshold: characters.nextThreshold,
+    englishProficiency,
+    englishStars: proficiencyStars(englishProficiency),
   }
+}
+
+function seededSentences(state: GameState): number {
+  if (typeof state.sentencesRead === 'number') return state.sentencesRead
+  let total = 0
+  for (const book of BOOKS) {
+    const read = state.books[book.id]?.pagesRead ?? 0
+    for (let index = 0; index < read; index += 1) {
+      total += countSentences(book.pages[index]?.text ?? '')
+    }
+  }
+  return total
 }
 
 export function isUnlocked(state: GameState, rule: UnlockRule): boolean {
@@ -265,7 +304,7 @@ export function refreshUnlocks(state: GameState): { state: GameState; toasts: To
   return { state: next, toasts }
 }
 
-export function collectPage(state: GameState, bookId: string): { state: GameState; toasts: ToastItem[] } {
+export function collectPage(state: GameState, bookId: string, rating = 3): { state: GameState; toasts: ToastItem[] } {
   const book = BOOK_BY_ID[bookId]
   if (!book || !isUnlocked(state, book.unlock)) return { state, toasts: [] }
   const progress = state.books[bookId] ?? { pagesRead: 0, lastReadAt: Date.now() }
@@ -283,7 +322,16 @@ export function collectPage(state: GameState, bookId: string): { state: GameStat
     },
   }
   next = addXp(next, PAGE_XP, 'books')
-  const toasts: ToastItem[] = [toast(`+${PAGE_XP} XP`, `${book.title} · page collected`, 'xp')]
+  next = {
+    ...next,
+    sentencesRead: (next.sentencesRead ?? 0) + countSentences(page.text),
+  }
+  const rated = applyProficiencyRating(next.englishProficiency ?? 1, next.proficiencyHistory ?? [], rating, 0.7)
+  next = { ...next, englishProficiency: rated.level, proficiencyHistory: rated.history }
+  const toasts: ToastItem[] = [
+    toast(`+${PAGE_XP} XP`, `${book.title} · page collected`, 'xp'),
+    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+  ]
 
   if (page.quoteId && !next.unlockedQuotes.includes(page.quoteId)) {
     const quote = QUOTE_BY_ID[page.quoteId]
@@ -324,6 +372,9 @@ export function ensureCatalog(state: GameState): GameState {
     letters: state.letters ?? {},
     commonplace: state.commonplace ?? [],
     bonds: state.bonds ?? {},
+    sentencesRead: seededSentences(state),
+    englishProficiency: state.englishProficiency ?? 1,
+    proficiencyHistory: state.proficiencyHistory ?? [],
     xpBySource: {
       books: state.xpBySource?.books ?? 0,
       quotes: state.xpBySource?.quotes ?? 0,
@@ -425,11 +476,12 @@ export function setActiveCard(state: GameState, cardId: string): GameState {
   return { ...state, activeCardId: cardId, demo: 'play' }
 }
 
-export function openLetter(state: GameState, letterId: string): GameState {
+export function openLetter(state: GameState, letterId: string, sentences = 1): GameState {
   const current = state.letters[letterId]
   if (current?.status === 'read' || current?.status === 'replied') return state
   return {
     ...state,
+    sentencesRead: (state.sentencesRead ?? 0) + Math.max(1, sentences),
     letters: {
       ...state.letters,
       [letterId]: { status: 'read' },
@@ -445,13 +497,22 @@ export function replyToLetter(
   followUp: string,
   senderId: string,
   xp: number,
+  difficulty = 3,
 ): { state: GameState; toasts: ToastItem[] } {
   const current = state.letters[letterId]
   if (current?.status === 'replied') return { state, toasts: [] }
   const beforeLevel = levelFromXp(state.xp).level
+  const rated = applyProficiencyRating(
+    state.englishProficiency ?? 1,
+    state.proficiencyHistory ?? [],
+    difficulty,
+    letterAccuracy(letterId, replyId),
+  )
   let next: GameState = {
     ...state,
     demo: 'play',
+    englishProficiency: rated.level,
+    proficiencyHistory: rated.history,
     letters: {
       ...state.letters,
       [letterId]: {
@@ -459,6 +520,7 @@ export function replyToLetter(
         replyId,
         replyText: replyText.trim(),
         followUp,
+        difficulty,
       },
     },
     bonds: {
@@ -467,7 +529,10 @@ export function replyToLetter(
     },
   }
   next = addXp(next, xp, 'mailbox')
-  const toasts: ToastItem[] = [toast('Letter answered', `+${xp} XP · +1 Bond`, 'xp')]
+  const toasts: ToastItem[] = [
+    toast('Letter answered', `+${xp} XP · +1 Bond`, 'xp'),
+    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+  ]
   const afterLevel = levelFromXp(next.xp).level
   if (afterLevel > beforeLevel) {
     toasts.push(toast(`Level ${afterLevel}`, rankForLevel(afterLevel).rankName, 'level'))

@@ -1,5 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { letterById, lettersForClub } from '../data/letters'
+import { scaffoldFor, type ScaffoldPack, type ScaffoldWord } from '../data/scaffold'
+import {
+  defaultScaffoldMode,
+  proficiencyStarText,
+  scaffoldStage,
+  wordCountForLevel,
+} from '../game/axes'
 import type { MailSenderFilter, MailboxTab } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
@@ -17,8 +24,76 @@ const FILTERS: { id: MailSenderFilter; label: string }[] = [
   { id: 'authors', label: 'Authors & Characters' },
 ]
 
+const PREVIEW_LEVELS = [1, 2, 3, 10, 15]
+const DIFFICULTY_LABELS = ['1 매우 쉬움', '2 쉬움', '3 보통', '4 어려움', '5 매우 어려움']
+
 function statusOf(letters: Record<string, { status: string }>, letterId: string) {
   return letters[letterId]?.status ?? 'unread'
+}
+
+export function DifficultyRating({
+  value,
+  onChange,
+}: {
+  value: number | null
+  onChange: (rating: number) => void
+}) {
+  return (
+    <div className="difficulty-rating" role="group" aria-label="난이도 평가">
+      <p>난이도 평가</p>
+      <div className="difficulty-pills">
+        {DIFFICULTY_LABELS.map((label, index) => {
+          const rating = index + 1
+          return (
+            <button
+              key={rating}
+              type="button"
+              className={value === rating ? 'on' : ''}
+              data-difficulty={rating}
+              onClick={() => onChange(rating)}
+            >
+              {label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+export function PreviewLevelBar() {
+  const { previewProficiency, setPreviewProficiency, progress } = useGame()
+  return (
+    <div className="preview-level-bar" role="group" aria-label="테스트 레벨 미리보기">
+      <p>테스트 레벨 미리보기</p>
+      <div className="preview-pills">
+        <button
+          type="button"
+          className={previewProficiency === null ? 'on' : ''}
+          data-preview-level="real"
+          onClick={() => setPreviewProficiency(null)}
+        >
+          실제 Lv. {progress.englishProficiency}
+        </button>
+        {PREVIEW_LEVELS.map((level) => (
+          <button
+            key={level}
+            type="button"
+            className={previewProficiency === level ? 'on' : ''}
+            data-preview-level={level}
+            onClick={() => setPreviewProficiency(level)}
+          >
+            Lv. {level}
+          </button>
+        ))}
+      </div>
+      {previewProficiency !== null && (
+        <small>
+          미리보기 Lv. {previewProficiency} · 저장된 영어 능숙도 Lv. {progress.englishProficiency}. 실제 진행은 그대로입니다.
+        </small>
+      )}
+    </div>
+  )
 }
 
 export function MailboxScreen() {
@@ -51,6 +126,7 @@ export function MailboxScreen() {
 
   return (
     <div className="stack mailbox">
+      <PreviewLevelBar />
       <div className="tabs">
         {TABS.map((item) => (
           <button key={item.id} type="button" className={tab === item.id ? 'on' : ''} onClick={() => setTab(item.id)}>
@@ -106,47 +182,219 @@ export function MailboxScreen() {
   )
 }
 
+function highlightWord(
+  sentence: string,
+  item: ScaffoldWord,
+  gloss: string | null,
+  setGloss: (word: string | null) => void,
+): ReactNode[] {
+  const index = sentence.indexOf(item.word)
+  if (index < 0) {
+    return [
+      <span key="plain">{sentence}</span>,
+      <button
+        key="word"
+        type="button"
+        className={`key-word gloss-word ${gloss === item.word ? 'on' : ''}`}
+        data-key-word={item.word}
+        onClick={() => setGloss(gloss === item.word ? null : item.word)}
+      >
+        {item.word}
+      </button>,
+    ]
+  }
+  return [
+    <span key="before">{sentence.slice(0, index)}</span>,
+    <button
+      key="word"
+      type="button"
+      className={`key-word gloss-word ${gloss === item.word ? 'on' : ''}`}
+      data-key-word={item.word}
+      onClick={() => setGloss(gloss === item.word ? null : item.word)}
+    >
+      {item.word}
+    </button>,
+    <span key="after">{sentence.slice(index + item.word.length)}</span>,
+  ]
+}
+
+function GlossedEnglish({
+  text,
+  words,
+  gloss,
+  setGloss,
+}: {
+  text: string
+  words: ScaffoldWord[]
+  gloss: string | null
+  setGloss: (word: string | null) => void
+}) {
+  const pattern = new RegExp(`\\b(${words.map((item) => item.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g')
+  const parts = text.split(pattern)
+  return (
+    <>
+      {parts.map((part, index) => {
+        const hit = words.find((item) => item.word === part)
+        if (!hit) return <span key={`${part}-${index}`}>{part}</span>
+        return (
+          <button
+            key={`${part}-${index}`}
+            type="button"
+            className={`key-word gloss-word ${gloss === hit.word ? 'on' : ''}`}
+            data-key-word={hit.word}
+            onClick={() => setGloss(gloss === hit.word ? null : hit.word)}
+          >
+            {part}
+          </button>
+        )
+      })}
+    </>
+  )
+}
+
+function LetterScaffold({
+  pack,
+  level,
+  mode,
+  gloss,
+  setGloss,
+}: {
+  pack: ScaffoldPack
+  level: number
+  mode: 'words' | 'sequential'
+  gloss: string | null
+  setGloss: (word: string | null) => void
+}) {
+  const stage = scaffoldStage(level)
+  const count = wordCountForLevel(level)
+  const words = pack.words.slice(0, count)
+  const glossHit = pack.words.find((item) => item.word === gloss)
+
+  if (mode === 'words') {
+    return (
+      <div className="scaffold-block" data-scaffold-stage="words" data-word-count={count}>
+        <p className="quill-salute">{pack.salutation}</p>
+        {words.map((item, index) => (
+          <p key={item.word} className="word-sentence">
+            {highlightWord(pack.wordSentencesKo[index] ?? item.word, item, gloss, setGloss)}
+            <small className="inline-gloss">
+              {item.word} · {item.gloss}
+            </small>
+          </p>
+        ))}
+        <p className="professor-note" data-professor-note="true">
+          {pack.professorKo}
+        </p>
+        <p className="quill-sign">{pack.signature}</p>
+        {glossHit && (
+          <p className="gloss-chip" role="status">
+            {glossHit.word} · {glossHit.gloss} · {glossHit.note}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  if (stage === 'passage') {
+    return (
+      <div className="scaffold-block" data-scaffold-stage="passage" data-sentence-count="2">
+        <p className="quill-salute">{pack.salutation}</p>
+        <p className="en-passage" data-english-sentence="1">
+          <GlossedEnglish text={pack.sentenceEn} words={pack.words} gloss={gloss} setGloss={setGloss} />
+        </p>
+        <p className="en-passage" data-english-sentence="2">
+          <GlossedEnglish text={pack.sentence2En} words={pack.words} gloss={gloss} setGloss={setGloss} />
+        </p>
+        <p className="ko-brief">{pack.notesKo[0]}</p>
+        <p className="professor-note" data-professor-note="true">
+          {pack.professorKo}
+        </p>
+        <p className="quill-sign">{pack.signature}</p>
+        {glossHit && (
+          <p className="gloss-chip" role="status">
+            {glossHit.word} · {glossHit.gloss}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="scaffold-block" data-scaffold-stage={stage === 'words' ? 'words-sequential' : 'sentence'} data-sentence-count="1">
+      <p className="quill-salute">{pack.salutation}</p>
+      <p className="ko-first" data-korean-first="true">
+        {pack.sentenceKo}
+      </p>
+      {stage === 'words' ? (
+        <p className="en-second">
+          {words.map((item) => (
+            <button
+              key={item.word}
+              type="button"
+              className={`key-word gloss-word ${gloss === item.word ? 'on' : ''}`}
+              data-key-word={item.word}
+              onClick={() => setGloss(gloss === item.word ? null : item.word)}
+            >
+              {item.word}
+            </button>
+          ))}
+        </p>
+      ) : (
+        <p className="en-second" data-english-sentence="1">
+          <GlossedEnglish text={pack.sentenceEn} words={pack.words} gloss={gloss} setGloss={setGloss} />
+        </p>
+      )}
+      <ul className="ko-notes">
+        {pack.notesKo.map((note) => (
+          <li key={note}>{note}</li>
+        ))}
+      </ul>
+      <p className="professor-note" data-professor-note="true">
+        {pack.professorKo}
+      </p>
+      <p className="quill-sign">{pack.signature}</p>
+      {glossHit && (
+        <p className="gloss-chip" role="status">
+          {glossHit.word} · {glossHit.gloss} · {glossHit.note}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => void }) {
-  const { state, answerLetter, toggleSavedQuote } = useGame()
+  const { state, answerLetter, toggleSavedQuote, displayProficiency, previewProficiency, lastProficiencyNotice, progress } = useGame()
   const letter = letterById(letterId, state.clubId)
-  const progress = state.letters[letterId]
-  const [more, setMore] = useState(false)
+  const progressLetter = state.letters[letterId]
+  const pack = scaffoldFor(letterId, state.clubId)
+  const [modeOverride, setModeOverride] = useState<'words' | 'sequential' | null>(null)
+  const [modeLevel, setModeLevel] = useState(displayProficiency)
   const [gloss, setGloss] = useState<string | null>(null)
-  const [choiceId, setChoiceId] = useState<string | null>(progress?.replyId ?? null)
-  const [note, setNote] = useState(progress?.replyText ?? '')
+  const [choiceId, setChoiceId] = useState<string | null>(progressLetter?.replyId ?? null)
+  const [note, setNote] = useState(progressLetter?.replyText ?? '')
+  const [difficulty, setDifficulty] = useState<number | null>(progressLetter?.difficulty ?? null)
   const archiveRef = useRef<HTMLDivElement | null>(null)
-  const replied = progress?.status === 'replied'
+  const replied = progressLetter?.status === 'replied'
+  if (modeLevel !== displayProficiency) {
+    setModeLevel(displayProficiency)
+    setModeOverride(null)
+  }
+  const mode = modeOverride ?? defaultScaffoldMode(displayProficiency)
   useEffect(() => {
     if (replied) archiveRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' })
   }, [replied])
   if (!letter) return null
   const saved = state.commonplace.some((entry) => entry.letterId === letter.id)
-  const chosen = letter.choices.find((choice) => choice.id === (progress?.replyId ?? choiceId))
-
-  function renderBody(text: string) {
-    const words = letter!.glosses.map((item) => item.word)
-    const pattern = new RegExp(`\\b(${words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g')
-    const parts = text.split(pattern)
-    return parts.map((part, index) => {
-      const hit = letter!.glosses.find((item) => item.word === part)
-      if (!hit) return <span key={`${part}-${index}`}>{part}</span>
-      return (
-        <button
-          key={`${part}-${index}`}
-          type="button"
-          className={`gloss-word ${gloss === hit.word ? 'on' : ''}`}
-          onClick={() => setGloss((current) => (current === hit.word ? null : hit.word))}
-        >
-          {part}
-        </button>
-      )
-    })
-  }
-
-  const glossHit = letter.glosses.find((item) => item.word === gloss)
+  const chosen = letter.choices.find((choice) => choice.id === (progressLetter?.replyId ?? choiceId))
 
   return (
-    <div className="letter-reader">
+    <div
+      className="letter-reader"
+      data-english-level={displayProficiency}
+      data-scaffold-mode={mode}
+      data-preview={previewProficiency ?? 'real'}
+    >
+      <PreviewLevelBar />
       <header className="letter-reader-head">
         <button type="button" className="text-btn" onClick={onClose}>
           Back to Mailbox
@@ -160,23 +408,33 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
         </div>
       </header>
 
-      <article className="parchment letter-sheet">
-        <p>{renderBody(letter.body)}</p>
-        {letter.more && (
-          <>
-            <button type="button" className="text-btn" onClick={() => setMore((value) => !value)}>
-              {more ? 'Read less' : 'Read more'}
-            </button>
-            {more && <p>{letter.more}</p>}
-          </>
-        )}
-        {glossHit && (
-          <p className="gloss-chip" role="status">
-            {glossHit.word} · {glossHit.gloss}
-          </p>
-        )}
+      <div className="mode-toggle" role="group" aria-label="초보 제시 방식">
+        <button type="button" className={mode === 'words' ? 'on' : ''} data-mode="words" onClick={() => setModeOverride('words')}>
+          단어 삽입
+        </button>
+        <button type="button" className={mode === 'sequential' ? 'on' : ''} data-mode="sequential" onClick={() => setModeOverride('sequential')}>
+          한·영 순차
+        </button>
+      </div>
+
+      <article className="parchment letter-sheet manuscript">
+        <LetterScaffold pack={pack} level={displayProficiency} mode={mode} gloss={gloss} setGloss={setGloss} />
+        <div className="quill-divider" aria-hidden="true" />
         <blockquote className="quote-block">
-          <p>“{renderBody(letter.quote.text)}”</p>
+          {scaffoldStage(displayProficiency) === 'words' && mode === 'words' ? (
+            <p className="ko-first">{pack.sentenceKo}</p>
+          ) : (
+            <p>
+              “
+              <GlossedEnglish
+                text={scaffoldStage(displayProficiency) === 'passage' ? `${letter.quote.text} ${pack.sentence2En}` : letter.quote.text}
+                words={pack.words}
+                gloss={gloss}
+                setGloss={setGloss}
+              />
+              ”
+            </p>
+          )}
           <cite>
             {letter.quote.author} · {letter.quote.work}
           </cite>
@@ -189,9 +447,17 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
             <h3>Your reply</h3>
             <p>{chosen?.label}</p>
             {chosen?.detail && <p className="letter-detail">{chosen.detail}</p>}
-            {progress?.replyText && <p>{progress.replyText}</p>}
+            {progressLetter?.replyText && <p>{progressLetter.replyText}</p>}
+            {progressLetter?.difficulty && <p>난이도 평가 {progressLetter.difficulty}</p>}
+            {lastProficiencyNotice && (
+              <p className="proficiency-confirm" data-proficiency-confirm="true" role="status">
+                {lastProficiencyNotice} {proficiencyStarText(progress.englishProficiency)} Lv. {progress.englishProficiency}
+              </p>
+            )}
             <h3>Follow-up</h3>
-            <p>{progress?.followUp}</p>
+            <p className={letter.senderKind === 'professor' ? 'professor-note' : ''} data-professor-note={letter.senderKind === 'professor' ? 'true' : undefined}>
+              {progressLetter?.followUp}
+            </p>
             <p className="letter-reward">+{letter.xp} XP · +1 Bond awarded</p>
           </div>
         )}
@@ -217,11 +483,12 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
             Optional note
             <input value={note} onChange={(event) => setNote(event.target.value)} maxLength={140} placeholder="A short thought, if you wish" />
           </label>
+          <DifficultyRating value={difficulty} onChange={setDifficulty} />
           <button
             type="button"
             className="btn gold"
-            disabled={!choiceId}
-            onClick={() => choiceId && answerLetter(letter.id, choiceId, note)}
+            disabled={!choiceId || !difficulty}
+            onClick={() => choiceId && difficulty && answerLetter(letter.id, choiceId, note, difficulty)}
           >
             Send reply · +{letter.xp} XP · +1 Bond
           </button>
@@ -260,7 +527,7 @@ function CommonplaceBook() {
         </button>
       </div>
       {state.commonplace.map((entry) => (
-        <article key={entry.id} className="panel commonplace-card">
+        <article key={entry.id} className="panel commonplace-card manuscript">
           <blockquote>“{entry.quote}”</blockquote>
           <small>
             {entry.author} · {entry.work}
