@@ -85,7 +85,7 @@ export function createStarterState(): GameState {
       midterm: emptyExam(),
       final: emptyExam(),
     },
-    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0, visits: 0, mailbox: 0 },
+    xpBySource: { books: 72, quotes: 48, exams: 0, cards: 0, visits: 0, mailbox: 0, campaign: 0 },
     starXp: 40,
     visitedCardIds: [],
     letters: {},
@@ -140,7 +140,7 @@ export function createPreviewState(): GameState {
       midterm: { bestScore: 12, attempts: 1, passed: true, lastScore: 12 },
       final: emptyExam(),
     },
-    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0, visits: 0, mailbox: 0 },
+    xpBySource: { books: 5820, quotes: 4028, exams: 3400, cards: 0, visits: 0, mailbox: 0, campaign: 0 },
     starXp: 1860,
     visitedCardIds: [],
     letters: {},
@@ -220,6 +220,8 @@ export function isUnlocked(state: GameState, rule: UnlockRule): boolean {
     }
     case 'club':
       return state.clubId === rule.clubId
+    case 'campaign':
+      return (state.campaigns?.verona?.clearedMissions ?? []).includes(rule.missionId)
     case 'any':
       return rule.rules.some((item) => isUnlocked(state, item))
     default:
@@ -244,6 +246,8 @@ export function unlockHint(rule: UnlockRule): string {
       return `Read ${rule.pages ?? 1} pages of ${BOOK_BY_ID[rule.bookId].title}`
     case 'club':
       return `Join ${CLUB_BY_ID[rule.clubId].name}`
+    case 'campaign':
+      return rule.missionId === 'verona-m1' ? 'Clear Verona Mission 1: Meet Juliet' : 'Clear a Verona mission'
     case 'any':
       return rule.rules.map(unlockHint).join(' or ')
     default:
@@ -262,15 +266,15 @@ export function quotesForBook(state: GameState, bookId: string): { unlocked: num
   return { unlocked, total: book.quoteIds.length }
 }
 
-function addXp(state: GameState, amount: number, source: XpSource): GameState {
+export function addXp(state: GameState, amount: number, source: XpSource): GameState {
   return {
     ...state,
     xp: state.xp + amount,
-    xpBySource: { ...state.xpBySource, [source]: state.xpBySource[source] + amount },
+    xpBySource: { ...state.xpBySource, [source]: (state.xpBySource[source] ?? 0) + amount },
   }
 }
 
-function toast(title: string, detail: string, tone: ToastItem['tone']): ToastItem {
+export function toast(title: string, detail: string, tone: ToastItem['tone']): ToastItem {
   return { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, title, detail, tone }
 }
 
@@ -382,6 +386,20 @@ export function ensureCatalog(state: GameState): GameState {
       cards: state.xpBySource?.cards ?? 0,
       visits: state.xpBySource?.visits ?? 0,
       mailbox: state.xpBySource?.mailbox ?? 0,
+      campaign: state.xpBySource?.campaign ?? 0,
+    },
+    helix: state.helix ?? { honor: 50, defiance: 50 },
+    skills: state.skills ?? [],
+    campaigns: {
+      ...state.campaigns,
+      verona: {
+        introDone: false,
+        currentMissionId: null,
+        currentScreenId: null,
+        clearedMissions: [],
+        hp: 3,
+        ...state.campaigns?.verona,
+      },
     },
   }
 }
@@ -474,6 +492,13 @@ export function upgradeCard(state: GameState, cardId: string): { state: GameStat
 export function setActiveCard(state: GameState, cardId: string): GameState {
   if (!state.cards[cardId]?.unlocked) return state
   return { ...state, activeCardId: cardId, demo: 'play' }
+}
+
+/** Marks a letter read without adding to sentencesRead (mission and reply letters carry no quotation). */
+export function markLetterRead(state: GameState, letterId: string): GameState {
+  const current = state.letters[letterId]
+  if (current?.status === 'read' || current?.status === 'replied') return state
+  return { ...state, letters: { ...state.letters, [letterId]: { status: 'read' } } }
 }
 
 export function openLetter(state: GameState, letterId: string, sentences = 1): GameState {

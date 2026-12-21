@@ -1,0 +1,397 @@
+{
+  "id": "verona-m1",
+  "kingdom": "verona",
+  "title": {
+    "original": "Meet Juliet",
+    "ko": "Juliet을 만나라"
+  },
+  "screens": [
+    {
+      "id": "s1",
+      "type": "narration",
+      "speaker": "Chorus",
+      "note": "A parchment unrolls over a dark Verona skyline; a voice reads the Prologue.",
+      "lines": [
+        {
+          "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
+          "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
+          "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
+          "source": "Prologue"
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "narration",
+      "speaker": "Chorus",
+      "note": "This line glows red, then the ink fades away.",
+      "lines": [
+        {
+          "original": "A pair of star-cross'd lovers take their life;",
+          "modernEn": "Two lovers, unlucky from birth, take their own lives.",
+          "ko": "불운한 별 아래 태어난 두 연인이 스스로 목숨을 끊는다.",
+          "source": "Prologue"
+        },
+        {
+          "original": "The ending is not yet written. The quill is yours.",
+          "ko": "깃펜을 어떻게 쓸지는 스스로 결정해라.",
+          "speaker": "Narrator"
+        }
+      ],
+      "action": {
+        "label": {
+          "original": "Begin",
+          "ko": "시작"
+        }
+      }
+    },
+    {
+      "id": "s3",
+      "type": "narration",
+      "speaker": "Master Aria",
+      "note": "Aria steps out of a gust of wind, holding a sealed letter.",
+      "lines": [
+        {
+          "original": "I am Aria, your professor. I will write to you, and you will answer with your actions.",
+          "ko": "나는 네 스승, Aria란다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "type": "dialogue",
+      "speaker": "Master Aria",
+      "note": "Two glowing strands twist around each other; two cards appear.",
+      "line": {
+        "original": "Every story begins with who you are. Choose.",
+        "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 선택해야 한다."
+      },
+      "choices": [
+        {
+          "id": "honor",
+          "text": {
+            "original": "Honor",
+            "ko": "명예",
+            "modernEn": "Doing what is right, or what people believe is right."
+          },
+          "helixSet": {
+            "honor": 60,
+            "defiance": 40
+          },
+          "result": {
+            "original": "I keep my name, though names have bred this hate.",
+            "ko": "이름이 이 증오를 낳았어도, 나는 내 이름을 지킨다."
+          }
+        },
+        {
+          "id": "defiance",
+          "text": {
+            "original": "Defiance",
+            "ko": "저항",
+            "modernEn": "Breaking the rules for a goal you believe is noble."
+          },
+          "helixSet": {
+            "honor": 40,
+            "defiance": 60
+          },
+          "result": {
+            "original": "I'll break the law of stars to change my fate.",
+            "ko": "별들의 법칙을 바꿔서라도 내 운명을 바꿀 거야."
+          }
+        }
+      ],
+      "resultNote": "The quill writes the chosen fate verse."
+    },
+    {
+      "id": "s5",
+      "type": "letter",
+      "from": "prof-aria",
+      "tag": "Verona",
+      "body": {
+        "original": "Romeo, a young man who sighs all night learns nothing. Go out and look at the world with open eyes. Your mission: meet Juliet. — A.",
+        "ko": "Romeo, 밤새 한숨만 쉬는 젊은이는 아무것도 배우지 못한다. 밖으로 나가 눈을 뜨고 세상을 보아라. 너의 임무: Juliet을 만나라. — A."
+      },
+      "action": {
+        "label": {
+          "original": "Accept",
+          "ko": "수락"
+        }
+      }
+    },
+    {
+      "id": "s6",
+      "type": "narration",
+      "speaker": "Prince Escalus",
+      "note": "Short cinematic: Capulet and Montague servants fight in the street; the Prince arrives.",
+      "lines": [
+        {
+          "original": "If ever you disturb our streets again, / Your lives shall pay the forfeit of the peace.",
+          "modernEn": "If you fight in our streets again, you will pay with your lives.",
+          "ko": "다시 한번 거리를 어지럽히면, 그 대가는 너희의 목숨이 될 것이다.",
+          "source": "1.1"
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "type": "dialogue",
+      "speaker": "Benvolio",
+      "line": {
+        "original": "What sadness lengthens Romeo's hours?",
+        "modernEn": "What sadness makes your days feel so long?",
+        "ko": "무슨 슬픔이 Romeo의 시간을 그토록 더디게 흐르게 하는가?",
+        "source": "1.1"
+      },
+      "choices": [
+        {
+          "id": "short",
+          "text": {
+            "original": "Not having that which, having, makes them short.",
+            "modernEn": "Not having the thing that would make them short.",
+            "ko": "시간을 짧아지게 만들 그 무언가가 없어서 그런 거야.",
+            "source": "1.1"
+          }
+        },
+        {
+          "id": "oxymoron",
+          "text": {
+            "original": "O brawling love! O loving hate!",
+            "modernEn": "Love that fights, hate that loves!",
+            "ko": "아, 싸우는 사랑이여! 사랑하는 증오여!",
+            "source": "1.1"
+          },
+          "ariaHint": {
+            "original": "Lovely sounds, Romeo. Do you feel any of it?",
+            "ko": "말은 참 아름답구나, Romeo. 그 안에 진심이 있니?"
+          }
+        },
+        {
+          "id": "plain",
+          "text": {
+            "original": "I love a woman who doesn't love me back.",
+            "ko": "날 사랑하지 않는 여자를 사랑해."
+          }
+        }
+      ],
+      "devNote": "All three choices continue to s8."
+    },
+    {
+      "id": "s8",
+      "type": "dialogue",
+      "speaker": "Benvolio",
+      "line": {
+        "original": "Be ruled by me; forget to think of her.",
+        "modernEn": "Listen to me. Stop thinking about her.",
+        "ko": "내 말을 듣게. 그녀를 잊게.",
+        "source": "1.1"
+      },
+      "choices": [
+        {
+          "id": "honor",
+          "text": {
+            "original": "I gave my heart to Rosaline. I'll stay true.",
+            "ko": "나는 Rosaline에게 마음을 줬어. 끝까지 지킬 거야."
+          },
+          "helixShift": "honor"
+        },
+        {
+          "id": "defiance",
+          "text": {
+            "original": "Then teach me how to forget.",
+            "ko": "그럼 잊는 법을 가르쳐 줘."
+          },
+          "helixShift": "defiance"
+        }
+      ],
+      "after": {
+        "speaker": "Benvolio",
+        "line": {
+          "original": "Examine other beauties.",
+          "modernEn": "Look closely at other beautiful women.",
+          "ko": "다른 아름다운 이들을 살펴보게.",
+          "source": "1.1"
+        }
+      },
+      "grantSkill": "examine"
+    },
+    {
+      "id": "s9",
+      "type": "skill",
+      "speaker": "Capulet servant",
+      "stage": {
+        "original": "The Capulet invitation is written in faded ink.",
+        "ko": "Capulet가의 초대장이 바랜 잉크로 쓰여 있다."
+      },
+      "devNote": "The Capulet invitation appears in faded ink. Using Examine makes the names readable; the player then taps Rosaline. (In the play, Rosaline is on the list and Juliet is not.)",
+      "line": {
+        "original": "I pray, sir, can you read?",
+        "modernEn": "Excuse me, sir, can you read?",
+        "ko": "실례지만 나리, 글을 읽을 줄 아십니까?",
+        "source": "1.2"
+      },
+      "requires": "examine",
+      "target": "Rosaline",
+      "hint": {
+        "original": "Try a skill that lets you look closely.",
+        "ko": "자세히 볼 수 있는 기술을 써 보세요."
+      },
+      "after": {
+        "speaker": "Benvolio",
+        "line": {
+          "original": "The feast is at the great rich Capulet's. Go, and compare her face with some that I shall show.",
+          "ko": "잔치는 부유한 Capulet 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.",
+          "source": "1.2 (adapted)"
+        }
+      },
+      "grantSkill": "masque"
+    },
+    {
+      "id": "s10",
+      "type": "narration",
+      "speaker": "Romeo",
+      "stage": {
+        "original": "Outside the Capulet house, Mercutio and Benvolio wait beside a rack of masks.",
+        "ko": "Capulet가 앞, Mercutio와 Benvolio가 가면 걸이 옆에서 기다린다."
+      },
+      "devNote": "A mask rack outside the Capulet house; Mercutio and Benvolio wait. The player chooses a mask (cosmetic only).",
+      "maskChoice": [
+        "Moon",
+        "Falcon",
+        "Fox"
+      ],
+      "lines": [
+        {
+          "original": "Give me a torch: I am not for this ambling;",
+          "modernEn": "Give me a torch to carry. I'm not in the mood to dance.",
+          "ko": "나에게 횃불을 주게. 춤추며 돌아다닐 기분이 아닐세.",
+          "source": "1.4"
+        }
+      ],
+      "grantSkill": "torch"
+    },
+    {
+      "id": "s11",
+      "type": "skill",
+      "requires": "masque",
+      "stage": {
+        "original": "Capulet guards stop every guest at the door.",
+        "ko": "Capulet가 경비병들이 문 앞에서 손님마다 멈춰 세운다."
+      },
+      "devNote": "Capulet guards stop masked guests. Using Masque lets Romeo pass.",
+      "hint": {
+        "original": "Guests here must be in disguise.",
+        "ko": "이곳 손님은 변장을 해야 합니다."
+      }
+    },
+    {
+      "id": "s12",
+      "type": "skill",
+      "mode": "scan",
+      "stage": {
+        "original": "A dark, crowded hall. Four masked girls wear the same dress.",
+        "ko": "어둡고 붐비는 홀. 가면 쓴 소녀 넷이 똑같은 드레스를 입고 있다."
+      },
+      "devNote": "A dark, crowded hall; four masked girls in the same dress. Torch evolves into Examine Body.",
+      "line": {
+        "original": "O, she doth teach the torches to burn bright!",
+        "modernEn": "She makes the torches burn brighter!",
+        "ko": "아, 그녀는 횃불에게 더 밝게 타오르는 법을 가르치는구나!",
+        "source": "1.5",
+        "speaker": "Romeo"
+      },
+      "evolveSkill": {
+        "from": "torch",
+        "to": "examine-body"
+      },
+      "ariaLine": {
+        "original": "You're not looking at faces anymore, Romeo. You're seeing what they are.",
+        "ko": "이제 너는 얼굴을 보는 게 아니구나, Romeo. 그들이 무엇인지를 보는 거란다."
+      },
+      "targets": [
+        {
+          "id": "ghoul",
+          "label": {
+            "original": "Ghoul",
+            "ko": "구울"
+          },
+          "scan": {
+            "original": "Hungry, hiding under a mask.",
+            "ko": "굶주린 채 가면 뒤에 숨어 있다."
+          },
+          "correct": false
+        },
+        {
+          "id": "zombie",
+          "label": {
+            "original": "Zombie",
+            "ko": "좀비"
+          },
+          "scan": {
+            "original": "Dead, moved by a curse.",
+            "ko": "죽었지만 저주에 이끌려 움직인다."
+          },
+          "correct": false
+        },
+        {
+          "id": "wax",
+          "label": {
+            "original": "Wax doll",
+            "ko": "밀랍 인형"
+          },
+          "scan": {
+            "original": "An empty copy.",
+            "ko": "속이 빈 복제품."
+          },
+          "correct": false
+        },
+        {
+          "id": "juliet",
+          "label": {
+            "original": "Human",
+            "ko": "사람"
+          },
+          "scan": {
+            "original": "Alive, heart beating fast.",
+            "ko": "살아 있고, 심장이 빠르게 뛴다."
+          },
+          "correct": true
+        }
+      ],
+      "wrong": {
+        "line": {
+          "original": "The fake dissolves into laughing smoke.",
+          "ko": "가짜가 깔깔 웃는 연기가 되어 흩어진다."
+        },
+        "devNote": "Lose 1 HP (minimum 1) and try again."
+      },
+      "right": {
+        "stage": {
+          "original": "The other fakes vanish, and Juliet's mask falls.",
+          "ko": "나머지 가짜들이 사라지고, Juliet의 가면이 떨어진다."
+        }
+      }
+    },
+    {
+      "id": "s13",
+      "type": "cleared",
+      "title": {
+        "original": "Mission cleared: you met Juliet!",
+        "ko": "미션 완료: Juliet을 만났다!"
+      },
+      "rewards": {
+        "xp": 50,
+        "skill": "pilgrim",
+        "unlockCard": "juliet"
+      },
+      "letter": {
+        "from": "prof-aria",
+        "tag": "Verona",
+        "body": {
+          "original": "You saw clearly tonight. But you were not the only one watching Juliet. Something cold and hungry noticed her too. — A.",
+          "ko": "오늘 밤 너는 똑똑히 보았다. 하지만 Juliet을 지켜본 건 너만이 아니었다. 차갑고 굶주린 무언가도 그녀를 알아봤다. — A."
+        }
+      },
+      "devNote": "Trigger Talking Quill club sorting for first-time players."
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { letterById, lettersForClub } from '../data/letters'
+import { allLetters, letterById } from '../data/letters'
 import { scaffoldFor, type ScaffoldPack, type ScaffoldWord } from '../data/scaffold'
 import {
   defaultScaffoldMode,
@@ -10,6 +10,7 @@ import {
 import type { MailSenderFilter, MailboxTab } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
+import { MissionLetterReader } from './StoryPlayer'
 
 const TABS: { id: MailboxTab; label: string }[] = [
   { id: 'unread', label: 'To Read' },
@@ -102,15 +103,19 @@ export function MailboxScreen() {
   const [filter, setFilter] = useState<MailSenderFilter>('all')
   const [manualOpenId, setManualOpenId] = useState<string | null>(null)
   const [intentDismissed, setIntentDismissed] = useState(false)
-  const letters = lettersForClub(state.clubId)
+  const { clubId, campaigns } = state
+  const letters = useMemo(() => allLetters({ clubId, campaigns }), [clubId, campaigns])
   const openId = manualOpenId ?? (intentDismissed ? null : mailboxIntent?.letterId ?? null)
 
   const visible = useMemo(() => {
     return letters.filter((letter) => {
       const status = statusOf(state.letters, letter.id)
       if (tab === 'unread' && status !== 'unread') return false
-      if (tab === 'awaiting' && status !== 'read') return false
-      if (tab === 'archive' && status !== 'replied') return false
+      // Mission letters are accepted, not answered: once read they wait in "Awaiting Reply" until accepted.
+      // Reply-only letters (Aria's answer after a clear) need nothing, so once read they go to the archive.
+      const done = status === 'replied' || (letter.replyOnly === true && status === 'read')
+      if (tab === 'awaiting' && (status !== 'read' || done)) return false
+      if (tab === 'archive' && !done) return false
       if (filter === 'professors' && letter.senderKind !== 'professor') return false
       if (filter === 'authors' && letter.senderKind === 'professor') return false
       return true
@@ -120,6 +125,25 @@ export function MailboxScreen() {
   function open(letterId: string) {
     openMailboxLetter(letterId)
     setManualOpenId(letterId)
+  }
+
+  const openMission = openId ? letters.find((letter) => letter.id === openId && letter.missionRef) : null
+  const closeReader = () => {
+    setManualOpenId(null)
+    setIntentDismissed(true)
+    clearMailboxIntent()
+  }
+
+  if (openMission?.missionRef) {
+    return (
+      <MissionLetterReader
+        letterId={openMission.id}
+        missionId={openMission.missionRef.missionId}
+        screenId={openMission.missionRef.screenId}
+        replyOnly={openMission.replyOnly}
+        onClose={closeReader}
+      />
+    )
   }
 
   if (openId) {
@@ -177,12 +201,15 @@ export function MailboxScreen() {
                 <small>{letter.senderRole}</small>
                 <span className="letter-hook">{letter.hook}</span>
                 <span className="letter-meta">
+                  {letter.tag && <em className="campaign-tag">{letter.tag}</em>}
                   <em>{letter.kindLabel}</em>
                   <em>{letter.readingTime}</em>
                   <em>{letter.spoiler}</em>
-                  <em className="reward-pill">
-                    +{letter.xp} XP · +1 Bond
-                  </em>
+                  {letter.kind !== 'mission' && (
+                    <em className="reward-pill">
+                      +{letter.xp} XP · +1 Bond
+                    </em>
+                  )}
                 </span>
               </span>
             </button>
