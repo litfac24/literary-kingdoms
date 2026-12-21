@@ -14,13 +14,17 @@ export type LibraryTab = 'recent' | 'completed' | 'reading' | 'mentor'
 
 export type ExamId = 'prelim' | 'midterm' | 'final'
 
-export type XpSource = 'books' | 'quotes' | 'exams' | 'cards' | 'visits' | 'mailbox'
+export type XpSource = 'books' | 'quotes' | 'exams' | 'cards' | 'visits' | 'mailbox' | 'campaign'
 
 export type MailboxTab = 'unread' | 'awaiting' | 'archive' | 'commonplace'
 
 export type MailSenderFilter = 'all' | 'professors' | 'authors'
 
-export type LetterKind = 'translation' | 'opinion' | 'episode' | 'quote' | 'missing'
+/**
+ * 'mission' is a campaign letter (e.g. Professor Aria's Verona letters): it is
+ * accepted rather than answered, so it needs no quote, glosses or scaffold pack.
+ */
+export type LetterKind = 'translation' | 'opinion' | 'episode' | 'quote' | 'missing' | 'mission'
 
 export type LetterStatus = 'unread' | 'read' | 'replied'
 
@@ -35,6 +39,7 @@ export type UnlockRule =
   | { type: 'quotes'; quoteIds: string[]; count: number }
   | { type: 'book'; bookId: string; pages?: number }
   | { type: 'club'; clubId: ClubId }
+  | { type: 'campaign'; missionId: string }
   | { type: 'any'; rules: UnlockRule[] }
 
 export interface ClubDef {
@@ -169,6 +174,35 @@ export interface CommonplaceEntry {
   savedAt: number
 }
 
+export interface Helix {
+  honor: number
+  defiance: number
+}
+
+export interface SkillLogEntry {
+  skillId: string
+  line: string
+  source: string
+  learnedAt: number
+}
+
+export interface VeronaProgress {
+  introDone: boolean
+  currentMissionId: string | null
+  /** Resume point inside the current mission. */
+  currentScreenId: string | null
+  clearedMissions: string[]
+  hp: number
+  /** Cosmetic mask chosen on Mission 1, screen 10. */
+  mask?: string
+  /** Each learned skill word with its Shakespeare line (for Commonplace Book / Exam Hall). */
+  skillLog?: SkillLogEntry[]
+}
+
+export interface CampaignProgress {
+  verona?: VeronaProgress
+}
+
 export interface GameState {
   version: 1
   demo: 'play' | 'starter' | 'preview'
@@ -192,6 +226,9 @@ export interface GameState {
   sentencesRead: number
   englishProficiency: number
   proficiencyHistory: ProficiencySample[]
+  helix?: Helix
+  skills?: string[]
+  campaigns?: CampaignProgress
 }
 
 export interface DerivedProgress {

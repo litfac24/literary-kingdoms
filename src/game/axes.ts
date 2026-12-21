@@ -36,12 +36,12 @@ export function characterLevelFromCards(collected: number): {
   nextThreshold: number
   collected: number
 } {
-  const thresholds = [0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22]
+  const thresholds = [0, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
   let level = 1
   for (let index = 1; index < thresholds.length; index += 1) {
     if (collected >= thresholds[index]) level = index + 1
   }
-  const nextThreshold = thresholds[Math.min(level, thresholds.length - 1)] ?? 22
+  const nextThreshold = thresholds[Math.min(level, thresholds.length - 1)] ?? 24
   return { level, nextThreshold, collected }
 }
 

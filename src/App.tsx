@@ -15,6 +15,9 @@ import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './u
 import { DifficultyRating, MailboxScreen, PreviewLevelBar } from './ui/Mailbox'
 import { PersonalLibrary } from './ui/PersonalLibrary'
 import { XpBurst } from './ui/Celebration'
+import { HelixMeter, StoryPlayer } from './ui/StoryPlayer'
+import { helixOf, VERONA_M1, veronaOf } from './game/verona'
+import { SKILL_BY_ID } from './data/skills'
 
 const NAV: { id: Screen; label: string }[] = [
   { id: 'home', label: 'Home' },
@@ -182,6 +185,7 @@ function AppShell() {
 
       {game.readerBookId && <ReaderModal bookId={game.readerBookId} />}
       {game.visitCardId && <VisitModal cardId={game.visitCardId} />}
+      {game.storyOpen && <StoryPlayer missionId={VERONA_M1} />}
       {game.quillOpen && <QuillModal />}
       {game.celebration && <XpBurst celebration={game.celebration} onDone={game.clearCelebration} />}
       <div className="toast-stack" aria-live="polite">
@@ -197,7 +201,44 @@ function AppShell() {
 }
 
 function HomeScreen() {
-  return <PersonalLibrary />
+  return (
+    <>
+      <VeronaGate />
+      <PersonalLibrary />
+    </>
+  )
+}
+
+/** Entry to the Verona campaign for returning players (and anyone who chose "Later"). */
+function VeronaGate() {
+  const { state, openStory } = useGame()
+  const verona = veronaOf(state)
+  const cleared = verona.clearedMissions.includes(VERONA_M1)
+  const started = verona.currentMissionId === VERONA_M1 && verona.currentScreenId !== null && verona.currentScreenId !== 's1'
+  const status = cleared ? 'Mission 1 cleared · 줄리엣을 만났다' : verona.introDone ? 'Mission 1 · 줄리엣을 만나라' : 'Prologue · 서막'
+  const skills = state.skills ?? []
+  return (
+    <section className="panel verona-gate" aria-label="Verona">
+      <div className="verona-gate-copy">
+        <p className="kicker">Verona · Romeo and Juliet</p>
+        <h2>The quill is yours.</h2>
+        <small>{status}</small>
+      </div>
+      {(verona.introDone || cleared) && <HelixMeter helix={helixOf(state)} compact />}
+      {skills.length > 0 && (
+        <p className="verona-gate-skills">
+          {skills.map((id) => SKILL_BY_ID[id]?.en).filter(Boolean).join(' · ')}
+        </p>
+      )}
+      {cleared ? (
+        <p className="verona-gate-next">Mission 2 · 곧 열립니다 (coming soon)</p>
+      ) : (
+        <button type="button" className="btn gold" onClick={openStory}>
+          {started ? '이어하기 · Resume' : '베로나로 · Enter Verona'}
+        </button>
+      )}
+    </section>
+  )
 }
 
 function MentorReading({ clubId }: { clubId: ClubId }) {
@@ -701,7 +742,8 @@ function LevelsScreen() {
     { key: 'cards', label: 'Trump Cards', value: state.xpBySource.cards, color: '#3dcc7a' },
     { key: 'visits', label: 'First Visits', value: state.xpBySource.visits ?? 0, color: '#ffb86b' },
     { key: 'mailbox', label: 'Mailbox', value: state.xpBySource.mailbox ?? 0, color: '#e7b7c8' },
-  ].filter((item) => item.value > 0 || (item.key !== 'cards' && item.key !== 'visits' && item.key !== 'mailbox'))
+    { key: 'campaign', label: 'Verona Campaign', value: state.xpBySource.campaign ?? 0, color: '#e2504f' },
+  ].filter((item) => item.value > 0 || (item.key !== 'cards' && item.key !== 'visits' && item.key !== 'mailbox' && item.key !== 'campaign'))
   const sourceTotal = Math.max(
     1,
     sources.reduce((sum, item) => sum + item.value, 0),
@@ -1111,7 +1153,7 @@ function VisitModal({ cardId }: { cardId: string }) {
     ? topic.id === 'club'
       ? `${topic.reply} ${clubAdvice(state.clubId)}`
       : topic.reply
-    : [mailboxContinuity(cardId, state.letters ?? {}, state.clubId), greetingFor(cardId, state.clubId)]
+    : [mailboxContinuity(cardId, state.letters ?? {}, state.clubId, state.campaigns?.verona, state.helix), greetingFor(cardId, state.clubId)]
         .filter(Boolean)
         .join(' ')
   const visited = (state.visitedCardIds ?? []).includes(cardId)
