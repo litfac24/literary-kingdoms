@@ -62,7 +62,7 @@ export const SKILLS: SkillDef[] = [
   {
     id: 'examine-body',
     en: 'Examine Body',
-    ko: '신체 관찰',
+    ko: '실체 확인',
     effect: "See a being's true identity",
     earned: 'Screen 12',
     line: {
@@ -72,7 +72,7 @@ export const SKILLS: SkillDef[] = [
       source: '1.5',
       speaker: 'Romeo',
     },
-    terms: ['examine body', '신체 관찰'],
+    terms: ['examine body', '실체 확인'],
   },
   {
     id: 'pilgrim',
