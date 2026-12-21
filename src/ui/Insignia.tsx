@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { ClubId } from '../types'
 
 interface InsigniaProps {
@@ -246,8 +247,9 @@ export function Portrait({
   name: string
   className?: string
 }) {
-  if (src) {
-    return <img className={className} src={src} alt={name} />
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) {
+    return <img className={className} src={src} alt={name} onError={() => setFailed(true)} />
   }
   return (
     <div className={`portrait-fallback monogram ${className ?? ''}`} aria-hidden="true">

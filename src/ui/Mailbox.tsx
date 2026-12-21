@@ -97,11 +97,13 @@ export function PreviewLevelBar() {
 }
 
 export function MailboxScreen() {
-  const { state, openMailboxLetter } = useGame()
-  const [tab, setTab] = useState<MailboxTab>('unread')
+  const { state, openMailboxLetter, mailboxIntent, clearMailboxIntent } = useGame()
+  const [tab, setTab] = useState<MailboxTab>(mailboxIntent?.tab ?? 'unread')
   const [filter, setFilter] = useState<MailSenderFilter>('all')
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [manualOpenId, setManualOpenId] = useState<string | null>(null)
+  const [intentDismissed, setIntentDismissed] = useState(false)
   const letters = lettersForClub(state.clubId)
+  const openId = manualOpenId ?? (intentDismissed ? null : mailboxIntent?.letterId ?? null)
 
   const visible = useMemo(() => {
     return letters.filter((letter) => {
@@ -117,11 +119,20 @@ export function MailboxScreen() {
 
   function open(letterId: string) {
     openMailboxLetter(letterId)
-    setOpenId(letterId)
+    setManualOpenId(letterId)
   }
 
   if (openId) {
-    return <LetterReader letterId={openId} onClose={() => setOpenId(null)} />
+    return (
+      <LetterReader
+        letterId={openId}
+        onClose={() => {
+          setManualOpenId(null)
+          setIntentDismissed(true)
+          clearMailboxIntent()
+        }}
+      />
+    )
   }
 
   return (

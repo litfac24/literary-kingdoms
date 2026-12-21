@@ -13,6 +13,7 @@ import { proficiencyStarText } from './game/axes'
 import { GameProvider, useGame } from './ui/GameContext'
 import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
 import { DifficultyRating, MailboxScreen, PreviewLevelBar } from './ui/Mailbox'
+import { PersonalLibrary } from './ui/PersonalLibrary'
 import { XpBurst } from './ui/Celebration'
 
 const NAV: { id: Screen; label: string }[] = [
@@ -26,7 +27,7 @@ const NAV: { id: Screen; label: string }[] = [
 ]
 
 const SCREEN_TITLE: Record<Screen, string> = {
-  home: 'Your Journey',
+  home: 'Personal Library',
   persons: 'Persons',
   mailbox: 'Mailbox',
   library: 'Library',
@@ -196,204 +197,7 @@ function AppShell() {
 }
 
 function HomeScreen() {
-  const { state, progress, openQuill, openReader, openProfile, openVisit, setScreen } = useGame()
-  const club = state.clubId ? CLUB_BY_ID[state.clubId] : null
-  const mentorIds = new Set(mentorPicks(state.clubId).map((pick) => pick.bookId))
-  const unlockedBooks = BOOKS.filter((book) => isUnlocked(state, book.unlock)).sort(
-    (a, b) => Number(mentorIds.has(b.id)) - Number(mentorIds.has(a.id)),
-  )
-  const lockedSlots = Math.max(0, 6 - Math.min(unlockedBooks.length, 6))
-  const collectibleCards = CARDS.filter((card) => card.kind !== 'professor')
-  const unlockedCards = collectibleCards.filter((card) => state.cards[card.id]?.unlocked).sort(byCanonicalLevel)
-  const featuredCards = unlockedCards.slice(0, 4)
-  const lockedCardSlots = Math.max(0, 4 - featuredCards.length)
-  const literaryPct = Math.min(100, Math.round((progress.literaryIntoLevel / 8) * 100))
-  const characterPct = Math.min(100, Math.round((progress.collectedCardCount / Math.max(progress.characterNextThreshold, 1)) * 100))
-  const englishPct = Math.min(100, Math.round((progress.englishProficiency / 20) * 100))
-
-  return (
-    <div className="home-grid">
-      {!club ? (
-        <section className="panel parchment quill-banner">
-          <div className="quill-mark" aria-hidden="true">
-            ✒
-          </div>
-          <div>
-            <p className="kicker">The Talking Quill</p>
-            <h2>Discover Your Club</h2>
-            <p>Answer a few questions and the Quill places you in a club. One club per scholar.</p>
-            <button type="button" className="btn bronze" onClick={openQuill}>
-              Begin the Sorting
-            </button>
-          </div>
-          <div className="mystery-grid" aria-hidden="true">
-            <span>?</span>
-            <span>?</span>
-            <span>?</span>
-            <span>?</span>
-          </div>
-        </section>
-      ) : (
-        <section className="panel club-home" style={{ ['--club' as string]: club.color }}>
-          <ClubInsignia clubId={club.id} size={72} title={club.name} />
-          <div>
-            <p className="kicker">Your Club</p>
-            <h2>{club.name}</h2>
-            <p className="mentor-line">
-              <strong>{club.professorName}</strong>
-              <small>
-                {club.specialty} · {club.gift}
-              </small>
-            </p>
-            <p className="muted">{club.motto}</p>
-          </div>
-          <button type="button" className="btn gold" onClick={() => openProfile(club.professorId)}>
-            Meet Mentor
-          </button>
-        </section>
-      )}
-
-      {club && <MentorReading clubId={club.id} />}
-
-      <button
-        type="button"
-        className={`panel mail-banner ${unreadLetterCount(state) > 0 ? 'mail-alert' : ''}`}
-        onClick={() => setScreen('mailbox')}
-      >
-        <span className={`wax-seal seal-professor ${unreadLetterCount(state) > 0 ? 'mail-alert' : ''}`} aria-hidden="true" />
-        <span>
-          <strong>Mailbox</strong>
-          <small>
-            {unreadLetterCount(state) > 0
-              ? `${unreadLetterCount(state)} unread ${unreadLetterCount(state) === 1 ? 'letter' : 'letters'}`
-              : 'No unread letters'}
-          </small>
-        </span>
-        {unreadLetterCount(state) > 0 && <i className="mail-count mail-alert">{unreadLetterCount(state)}</i>}
-      </button>
-
-      <section className="panel axis-panel">
-        <header className="panel-head">
-          <h2>세 가지 학습 레벨</h2>
-        </header>
-        <div className="track-row">
-          <div>
-            <strong>문학 이해 레벨</strong>
-            <div className="meter gold">
-              <span style={{ width: `${literaryPct}%` }} />
-            </div>
-            <small>
-              {progress.sentencesRead}문장 읽음 · 다음 레벨 {progress.literaryNextThreshold}문장
-            </small>
-          </div>
-          <div className="track-count">
-            Lv. {progress.literaryLevel}
-            <small>문학 이해</small>
-          </div>
-        </div>
-        <div className="track-row">
-          <div>
-            <strong>인물 이해 레벨</strong>
-            <div className="meter violet">
-              <span style={{ width: `${characterPct}%` }} />
-            </div>
-            <small>
-              {progress.collectedCardCount}장 수집 · 다음 레벨 {progress.characterNextThreshold}장
-            </small>
-          </div>
-          <div className="track-count">
-            Lv. {progress.characterLevel}
-            <small>인물 이해</small>
-          </div>
-        </div>
-        <div className="track-row">
-          <div>
-            <strong>영어 능숙도</strong>
-            <div className="meter gold">
-              <span style={{ width: `${englishPct}%` }} />
-            </div>
-            <small>편지 답장과 독서 확인의 난이도 평가, 번역·어휘 정확도로 조정됩니다.</small>
-          </div>
-          <div className="track-count">
-            {proficiencyStarText(progress.englishProficiency)}
-            <small>Lv. {progress.englishProficiency}</small>
-          </div>
-        </div>
-      </section>
-
-      <section className="panel">
-        <header className="panel-head">
-          <h2>My Library</h2>
-          <button type="button" className="text-btn" onClick={() => setScreen('library')}>
-            {unlockedBooks.length} / {BOOKS.length} shelves
-          </button>
-        </header>
-        <div className="shelf-grid">
-          {unlockedBooks.slice(0, 6).map((book) => {
-            const pagesRead = state.books[book.id]?.pagesRead ?? 0
-            const pct = bookProgressPercent(book, pagesRead)
-            return (
-              <button key={book.id} type="button" className="shelf-book" onClick={() => openReader(book.id)}>
-                <div className="mini-cover" style={{ background: book.cover, color: book.accent }}>
-                  <BookGlyph icon={book.icon} />
-                </div>
-                <strong>{book.title}</strong>
-                <small>
-                  {pagesRead} / {book.pages.length} pages
-                </small>
-                <div className="meter gold">
-                  <span style={{ width: `${pct}%` }} />
-                </div>
-                <em>{pct}%</em>
-              </button>
-            )
-          })}
-          {Array.from({ length: lockedSlots }, (_, index) => (
-            <div key={`empty-${index}`} className="shelf-book locked">
-              <div className="lock-mark">🔒</div>
-              <strong>Empty Shelf</strong>
-              <small>Read more to unlock</small>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel">
-        <header className="panel-head">
-          <h2>Trump Card Deck</h2>
-          <span>
-            {unlockedCards.length} / {collectibleCards.length}
-          </span>
-        </header>
-        <div className="deck-row">
-          {featuredCards.map((card) => (
-            <article key={card.id} className={`trump-card rarity-${card.rarity}`}>
-              <button type="button" className="trump-open" onClick={() => openProfile(card.id)}>
-                <Portrait src={card.portrait} name={card.name} />
-                <div className="trump-meta">
-                  <span className="lv">Lv. {card.canonicalLevel}</span>
-                  <span className="rarity">{card.rarity}</span>
-                  <strong>{card.name}</strong>
-                  <small>{card.kind === 'author' ? 'Author Trump Card' : 'Fictional Character'}</small>
-                  <Stars value={state.cards[card.id].stars} />
-                </div>
-              </button>
-              <button type="button" className="visit-chip" onClick={() => openVisit(card.id)}>
-                Visit
-              </button>
-            </article>
-          ))}
-          {Array.from({ length: lockedCardSlots }, (_, index) => (
-            <div key={`lock-${index}`} className="trump-card locked-slot">
-              <div className="lock-mark">🔒</div>
-              <strong>Locked Card</strong>
-              <small>Unlock via Books & Exams</small>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  )
+  return <PersonalLibrary />
 }
 
 function MentorReading({ clubId }: { clubId: ClubId }) {

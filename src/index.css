@@ -156,6 +156,244 @@ p, em, small { line-height: 1.45; }
   background: rgba(8, 14, 28, 0.7);
 }
 
+.personal-library { display: grid; gap: 10px; }
+.guide-banner {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(28, 22, 14, 0.92), rgba(12, 16, 28, 0.94));
+}
+.guide-portraits { position: relative; width: 52px; height: 52px; }
+.guide-portraits img, .guide-portraits .portrait-fallback {
+  width: 52px;
+  height: 52px;
+  min-height: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.quill-emblem {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f0dd9a;
+  color: #3b2a12;
+  font-size: 0.75rem;
+}
+.guide-copy { min-width: 0; }
+.guide-copy p { margin: 0; }
+.guide-copy [data-guide-text] {
+  font-family: var(--font-literary);
+  font-size: 0.95rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.guide-banner .btn { white-space: nowrap; }
+.library-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: 14px;
+  border: 1px solid #8a6a2a;
+  color: #f6ecd7;
+  min-height: 280px;
+}
+.library-scene.tier-1 {
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 196, 110, 0.28), transparent 28%),
+    linear-gradient(180deg, #5a3b22, #3a2416 55%, #2a1a10);
+}
+.library-scene.tier-2 {
+  background:
+    radial-gradient(circle at 80% 12%, rgba(210, 220, 235, 0.18), transparent 26%),
+    linear-gradient(180deg, #4a3428, #2c211c 58%, #1c1614);
+  border-color: #c5c0b4;
+}
+.library-scene.tier-3 {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255, 220, 130, 0.28), transparent 34%),
+    linear-gradient(180deg, #3d2a12, #24180c 60%, #140e08);
+  border-color: #e0c36a;
+  box-shadow: inset 0 0 0 2px rgba(224, 195, 106, 0.35);
+}
+.library-scene-head h2 { margin: 0; font-size: 1.25rem; }
+.library-scene-head small { color: #e7d3a4; }
+.library-shelves {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  color: inherit;
+  text-align: left;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(255, 236, 190, 0.06));
+  box-shadow: inset 0 -8px 0 rgba(90, 58, 28, 0.55);
+}
+.shelf-open-hint {
+  display: block;
+  margin-top: 6px;
+  color: #e7d3a4;
+  font-size: 0.72rem;
+}
+.tier-2 .library-shelves { box-shadow: inset 0 -8px 0 rgba(170, 176, 186, 0.45); }
+.tier-3 .library-shelves { box-shadow: inset 0 -8px 0 rgba(212, 175, 55, 0.7); }
+.shelf-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.shelf-volume {
+  flex: 0 0 58px;
+  height: 92px;
+  border: 0;
+  border-radius: 4px 8px 8px 4px;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 4px;
+  padding: 6px 4px;
+  box-shadow: 2px 0 0 rgba(0, 0, 0, 0.25);
+}
+.shelf-volume span { font-size: 0.58rem; line-height: 1.1; text-align: center; }
+.shelf-volume.empty {
+  background: transparent;
+  border: 1px dashed rgba(246, 236, 215, 0.45);
+  color: #e7d3a4;
+  align-content: center;
+}
+.shelf-scroll, .inkwell, .lantern, .quill-insignia, .candle {
+  position: absolute;
+  pointer-events: none;
+}
+.shelf-scroll {
+  right: 12px;
+  top: 8px;
+  width: 42px;
+  height: 14px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #efe0b8, #d8c08a);
+}
+.inkwell {
+  right: 64px;
+  bottom: 8px;
+  width: 16px;
+  height: 18px;
+  border-radius: 3px 3px 8px 8px;
+  background: linear-gradient(180deg, #d9dee8, #6d7380);
+}
+.lantern {
+  left: 12px;
+  top: 8px;
+  width: 22px;
+  height: 30px;
+  border-radius: 6px;
+  background: radial-gradient(circle, #ffe7a0, #c4922a);
+  box-shadow: 0 0 22px rgba(255, 214, 120, 0.95);
+}
+.quill-insignia {
+  right: 14px;
+  bottom: 8px;
+  color: #f0dd9a;
+  font-size: 1.45rem;
+  text-shadow: 0 0 10px rgba(240, 221, 154, 0.8);
+}
+.portrait-row { display: flex; gap: 8px; margin-top: 10px; }
+.portrait-glow {
+  border: 1px solid rgba(240, 221, 154, 0.55);
+  border-radius: 12px;
+  padding: 3px;
+  background: rgba(255, 236, 190, 0.08);
+  box-shadow: 0 0 12px rgba(240, 221, 154, 0.28);
+}
+.portrait-glow img, .portrait-glow .portrait-fallback {
+  width: 44px;
+  height: 44px;
+  min-height: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.study-desk {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 12px 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #8a5a32, #5c3a20);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 180, 0.25);
+}
+.tier-2 .study-desk { background: linear-gradient(180deg, #6d4c38, #3f2c24); }
+.tier-3 .study-desk { background: linear-gradient(180deg, #7a5a28, #3f2c12); }
+.candle {
+  left: 50%;
+  top: -8px;
+  width: 10px;
+  height: 22px;
+  margin-left: -5px;
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, #fff4c8, #e0b15a);
+  box-shadow: 0 0 18px rgba(255, 196, 90, 0.85);
+}
+.desk-mailbox, .card-frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+  color: #2f1f12;
+  border: 1px solid #8a6a2a;
+  border-radius: 12px;
+  padding: 8px;
+  background: linear-gradient(180deg, #f6ecd7, #ebd9b5);
+  min-height: 72px;
+}
+.desk-mailbox { grid-template-columns: auto 1fr; }
+.desk-mailbox strong, .card-frame strong { display: block; }
+.desk-mailbox small, .card-frame small { color: #5c4324; }
+.desk-mailbox .mail-count { top: 6px; right: 6px; }
+.desk-mailbox .wax-seal { width: 34px; height: 34px; }
+.card-frame img, .card-frame .portrait-fallback {
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.campus-doors {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.campus-door {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(12, 20, 40, 0.88);
+  color: var(--gold-2);
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1.15;
+}
+.campus-door small { color: var(--muted); font-weight: 600; font-size: 0.68rem; }
+.quill-mark.small { width: 52px; height: 52px; font-size: 1.3rem; }
+
 .stage { margin-top: 14px; }
 .stack, .home-grid, .levels-layout { display: grid; gap: 14px; }
 .home-grid { grid-template-columns: 1.1fr 0.9fr; }
@@ -742,8 +980,15 @@ p, em, small { line-height: 1.45; }
   .level-badge { width: 78px; height: 78px; }
   .level-badge span { font-size: 1.75rem; }
   .level-badge small { font-size: 0.78rem; }
-  .axis-row { grid-template-columns: 1fr; }
-  .axis-chip strong { font-size: 1.05rem; }
+  .axis-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .axis-chip { padding: 4px 5px; }
+  .axis-chip small { font-size: 0.58rem; line-height: 1.2; }
+  .axis-chip strong { font-size: 0.72rem; letter-spacing: 0; white-space: normal; }
+  .axis-chip span { display: none; }
+  .topbar { gap: 6px; }
+  .top-center h1 { margin: 0; }
+  .identity-copy em { font-size: 0.82rem; }
+  .stage { margin-top: 8px; }
   .club-home {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -754,6 +999,19 @@ p, em, small { line-height: 1.45; }
     width: 100%;
   }
   .club-home h2 { font-size: 1.35rem; }
+  .guide-banner { grid-template-columns: auto 1fr; padding: 8px; gap: 8px; }
+  .guide-banner .btn { grid-column: 1 / -1; width: 100%; min-height: 36px; padding: 6px 10px; font-size: 0.86rem; }
+  .guide-copy [data-guide-text] { font-size: 0.86rem; }
+  .guide-copy .kicker { font-size: 0.68rem; }
+  .study-desk { grid-template-columns: 1fr 1fr; padding: 10px 8px 8px; margin-top: 8px; }
+  .desk-mailbox, .card-frame { min-height: 58px; padding: 6px; }
+  .library-scene { min-height: 0; padding: 8px; }
+  .library-shelves { margin-top: 6px; padding: 8px 6px 8px; }
+  .shelf-volume { flex-basis: 48px; height: 68px; }
+  .shelf-open-hint { margin-top: 4px; }
+  .library-scene-head h2 { font-size: 1.05rem; }
+  .library-scene-head .kicker { margin: 0; }
+  .campus-door { font-size: 0.78rem; }
   .demo-switcher button { padding: 7px 8px; }
   .top-center h1 { font-size: 1.25rem; }
   .visit-head { grid-template-columns: 64px 1fr; }

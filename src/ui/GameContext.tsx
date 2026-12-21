@@ -21,8 +21,14 @@ import { scaffoldFor } from '../data/scaffold'
 import { countSentences } from '../game/axes'
 import { clearState, loadState, saveState } from '../game/storage'
 import { levelFromXp } from '../game/xp'
-import type { ClubId, DerivedProgress, ExamId, GameState, Screen, ToastItem } from '../types'
+import type { ClubId, DerivedProgress, ExamId, GameState, MailboxTab, Screen, ToastItem } from '../types'
+import type { LibraryTier } from '../game/library'
 import type { Celebration } from './Celebration'
+
+export interface MailboxIntent {
+  letterId?: string
+  tab?: MailboxTab
+}
 
 function bondTotal(state: GameState) {
   return Object.values(state.bonds ?? {}).reduce((sum, value) => sum + value, 0)
@@ -80,6 +86,11 @@ interface GameContextValue {
   previewProficiency: number | null
   setPreviewProficiency: (level: number | null) => void
   displayProficiency: number
+  previewLibraryTier: LibraryTier | null
+  setPreviewLibraryTier: (tier: LibraryTier | null) => void
+  mailboxIntent: MailboxIntent | null
+  openMailbox: (intent?: MailboxIntent) => void
+  clearMailboxIntent: () => void
   lastProficiencyNotice: string | null
   loadStarter: () => void
   loadPreview: () => void
@@ -104,6 +115,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const [quillOpen, setQuillOpen] = useState(false)
   const [celebration, setCelebration] = useState<Celebration | null>(null)
   const [previewProficiency, setPreviewProficiency] = useState<number | null>(null)
+  const [previewLibraryTier, setPreviewLibraryTier] = useState<LibraryTier | null>(null)
+  const [mailboxIntent, setMailboxIntent] = useState<MailboxIntent | null>(null)
   const [lastProficiencyNotice, setLastProficiencyNotice] = useState<string | null>(null)
 
   function commitReward(before: GameState, after: GameState) {
@@ -138,7 +151,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
       state,
       progress,
       screen,
-      setScreen,
+      setScreen: (next) => {
+        if (next !== 'mailbox') setMailboxIntent(null)
+        setScreen(next)
+      },
       toasts,
       dismissToast: (id) => setToasts((current) => current.filter((item) => item.id !== id)),
       readerBookId,
@@ -221,10 +237,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
       previewProficiency,
       setPreviewProficiency,
       displayProficiency: previewProficiency ?? progress.englishProficiency,
+      previewLibraryTier,
+      setPreviewLibraryTier,
+      mailboxIntent,
+      openMailbox: (intent) => {
+        if (intent?.letterId) {
+          const pack = scaffoldFor(intent.letterId, state.clubId)
+          const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
+          setState(openLetter(state, intent.letterId, sentences))
+        }
+        setMailboxIntent(intent ?? null)
+        setScreen('mailbox')
+      },
+      clearMailboxIntent: () => setMailboxIntent(null),
       lastProficiencyNotice,
       loadStarter: () => {
         setCelebration(null)
         setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
         setLastProficiencyNotice(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
@@ -236,6 +267,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       loadPreview: () => {
         setCelebration(null)
         setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
         setLastProficiencyNotice(null)
         setState(refreshUnlocks(createPreviewState()).state)
         setScreen('home')
@@ -248,6 +281,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         clearState()
         setCelebration(null)
         setPreviewProficiency(null)
+        setPreviewLibraryTier(null)
+        setMailboxIntent(null)
         setLastProficiencyNotice(null)
         setState(refreshUnlocks(createStarterState()).state)
         setScreen('home')
@@ -258,7 +293,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setToasts([])
       },
     }
-  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration, previewProficiency, lastProficiencyNotice])
+  }, [state, screen, toasts, readerBookId, profileCardId, visitCardId, quillOpen, celebration, previewProficiency, previewLibraryTier, mailboxIntent, lastProficiencyNotice])
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>
 }
