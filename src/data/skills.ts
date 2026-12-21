@@ -37,6 +37,7 @@ export const SKILLS: SkillDef[] = [
     earned: 'Screen 9',
     line: {
       original: "The feast is at the great rich Capulet's. Go, and compare her face with some that I shall show.",
+      modernEn: "The party is at rich Capulet's house. Go, and compare her face with the others I'll show you.",
       ko: '잔치는 부유한 캐풀렛 댁에서 열린다네. 가서 그녀의 얼굴을 내가 보여 줄 다른 얼굴들과 견주어 보게.',
       source: '1.2 (adapted)',
       speaker: 'Benvolio',
@@ -79,11 +80,11 @@ export const SKILLS: SkillDef[] = [
     ko: '순례자',
     effect: 'Unlocks Mission 3 (shared sonnet), later build',
     earned: 'Mission 1 clear',
-    // Not in the Mission 1 scenario; Juliet's first line to Romeo (1.5). Korean gloss is a draft for review.
+    // Not in the Mission 1 scenario; Juliet's first line to Romeo (1.5). Korean reviewed by Hyeri (Round 2).
     line: {
       original: 'Good pilgrim, you do wrong your hand too much,',
       modernEn: 'Good pilgrim, you are too hard on your own hand.',
-      ko: '착한 순례자님, 당신은 당신의 손을 너무 나무라시네요.',
+      ko: '순례자님, 당신 손을 너무 탓하시네요.',
       source: '1.5',
       speaker: 'Juliet',
     },

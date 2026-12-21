@@ -67,7 +67,8 @@ export interface MissionScreen {
   evolveSkill?: { from: string; to: string }
   ariaLine?: TextLayer
   targets?: ScanTarget[]
-  wrong?: { note?: string; devNote?: string }
+  /** Shown after a wrong scan: the scene line, then the HP notice. */
+  wrong?: { line?: TextLayer; devNote?: string }
   right?: { note?: string }
   // cleared
   title?: TextLayer

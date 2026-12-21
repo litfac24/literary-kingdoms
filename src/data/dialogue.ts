@@ -306,8 +306,8 @@ export const DIALOGUES: Record<string, CharacterDialogue> = {
     greeting: 'Speak softly, good pilgrim. My father’s hall is still full of masks, and not all of them hide a face.',
     topics: [
       { id: 'work', label: 'Ask about Verona', reply: 'Two households, both alike in dignity, and both too proud to stop. In Verona the streets remember every quarrel. I would rather the story remembered something else.' },
-      { id: 'line', label: 'Hear a famous line', reply: '“What’s in a name? That which we call a rose / By any other word would smell as sweet.” A name is something people give you. It is not the person who wears it.' },
-      { id: 'club', label: 'Advice for my Club', reply: 'Whatever your club, look past the mask to the one who wears it. The fakes at the feast were dressed exactly as I was.' },
+      { id: 'line', label: 'Hear a famous line', reply: '“My only love sprung from my only hate!” I said it the moment the Nurse told me your name. A Montague. Of all the faces in that hall, I had to choose my father’s enemy.' },
+      { id: 'club', label: 'Juliet’s advice', reply: 'Whatever your club, look past the mask to the one who wears it. The fakes at the feast were dressed exactly as I was.' },
       { id: 'exam', label: 'Lyceum exam hint', reply: 'My play is Romeo and Juliet, by William Shakespeare. Romeo first sees me at my father’s feast in Act 1, Scene 5.' },
     ],
   },

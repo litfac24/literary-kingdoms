@@ -1533,7 +1533,9 @@ p, em, small { line-height: 1.45; }
 .scan-figure.gone { opacity: 0.25; filter: blur(1px) grayscale(1); }
 .scan-figure.unmasked { border-color: #ff9c9b; background: rgba(226, 80, 79, 0.2); }
 .scan-readout { display: grid; gap: 6px; }
-.scan-miss { margin: 0; color: #ff9c9b; font-size: 0.88rem; }
+.scan-miss { display: grid; gap: 6px; }
+.scan-miss .story-line { border-color: rgba(226, 80, 79, 0.45); }
+.scan-miss > p { margin: 0; color: #ff9c9b; font-size: 0.88rem; }
 
 .cleared-title .story-line-text { font-family: var(--font-display); color: var(--gold-2); font-size: 1.2rem; }
 .reward-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }

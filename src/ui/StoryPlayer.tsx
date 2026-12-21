@@ -25,7 +25,10 @@ function highlightTerms(text: string): ReactNode {
   )
 }
 
-/** Tap to cycle text layers (Lv. 1–9: 한국어 → modern → original; Lv. 10+: original → modern → 한국어). */
+/**
+ * Tap to cycle text layers (Lv. 1–9: 한국어 → modern → original; Lv. 10+: original → modern → 한국어).
+ * The original layer is labelled "Shakespeare" only when the line has a play source; new game text is "English".
+ */
 export function LayeredText({ text, level, className }: { text: TextLayer; level: number; className?: string }) {
   const layers = layersOf(text, level)
   const [index, setIndex] = useState(0)
@@ -38,7 +41,7 @@ export function LayeredText({ text, level, className }: { text: TextLayer; level
         {level < 10 ? highlightTerms(current.value) : current.value}
       </span>
       <span className="story-line-meta">
-        {cycles && <em>{LAYER_LABEL[current.key]}</em>}
+        {cycles && <em>{current.key === 'original' && !text.source ? 'English' : LAYER_LABEL[current.key]}</em>}
         {text.source && <em>{text.source === 'Prologue' ? 'Prologue' : `Act ${text.source}`}</em>}
         {cycles && <em className="tap-hint">탭하여 전환 ↻</em>}
       </span>
@@ -461,9 +464,10 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
         </div>
       )}
       {missed.length > 0 && !solved && (
-        <p className="scan-miss" role="status">
-          −1 HP · 가짜가 연기처럼 흩어졌다. 다시 고르세요.
-        </p>
+        <div className="scan-miss" role="status" key={missed.length}>
+          {screen.wrong?.line && <LayeredText text={screen.wrong.line} level={level} />}
+          <p>−1 HP · 다시 고르세요.</p>
+        </div>
       )}
       {solved && <StageNote note={screen.right?.note} />}
       <Bar node={barNode}>{bar}</Bar>

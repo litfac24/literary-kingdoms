@@ -342,7 +342,11 @@
         }
       ],
       "wrong": {
-        "devNote": "The fake dissolves into laughing smoke. Lose 1 HP (minimum 1) and try again."
+        "line": {
+          "original": "The fake dissolves into laughing smoke.",
+          "ko": "가짜가 깔깔 웃는 연기로 흩어진다."
+        },
+        "devNote": "Lose 1 HP (minimum 1) and try again."
       },
       "right": {
         "note": "The other fakes vanish, and Juliet's mask falls."
