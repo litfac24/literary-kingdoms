@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { allLetters, letterById } from '../data/letters'
+import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from '../game/flags'
 import { scaffoldFor, type ScaffoldPack, type ScaffoldWord } from '../data/scaffold'
 import {
   defaultScaffoldMode,
@@ -103,7 +104,8 @@ export function MailboxScreen() {
   const [filter, setFilter] = useState<MailSenderFilter>('all')
   const [manualOpenId, setManualOpenId] = useState<string | null>(null)
   const [intentDismissed, setIntentDismissed] = useState(false)
-  const { clubId, campaigns } = state
+  const clubId = visibleClubId(state.clubId)
+  const { campaigns } = state
   const letters = useMemo(() => allLetters({ clubId, campaigns }), [clubId, campaigns])
   const openId = manualOpenId ?? (intentDismissed ? null : mailboxIntent?.letterId ?? null)
 
@@ -161,7 +163,7 @@ export function MailboxScreen() {
 
   return (
     <div className="stack mailbox">
-      <PreviewLevelBar />
+      {DEV_MODE && <PreviewLevelBar />}
       <div className="tabs">
         {TABS.map((item) => (
           <button key={item.id} type="button" className={tab === item.id ? 'on' : ''} onClick={() => setTab(item.id)}>
@@ -180,7 +182,7 @@ export function MailboxScreen() {
         </div>
       )}
 
-      {!state.clubId && tab !== 'commonplace' && (
+      {CLUBS_ENABLED && !state.clubId && tab !== 'commonplace' && (
         <p className="mailbox-note">Your Club Professor’s letters arrive after the Talking Quill names your club. Authors and characters may still write.</p>
       )}
 
@@ -402,9 +404,9 @@ function LetterScaffold({
 
 function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => void }) {
   const { state, answerLetter, toggleSavedQuote, displayProficiency, previewProficiency, lastProficiencyNotice, progress } = useGame()
-  const letter = letterById(letterId, state.clubId)
+  const letter = letterById(letterId, visibleClubId(state.clubId))
   const progressLetter = state.letters[letterId]
-  const pack = scaffoldFor(letterId, state.clubId)
+  const pack = scaffoldFor(letterId, visibleClubId(state.clubId))
   const [modeOverride, setModeOverride] = useState<'words' | 'sequential' | null>(null)
   const [modeLevel, setModeLevel] = useState(displayProficiency)
   const [gloss, setGloss] = useState<string | null>(null)
@@ -432,7 +434,7 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
       data-scaffold-mode={mode}
       data-preview={previewProficiency ?? 'real'}
     >
-      <PreviewLevelBar />
+      {DEV_MODE && <PreviewLevelBar />}
       <header className="letter-reader-head">
         <button type="button" className="text-btn" onClick={onClose}>
           Back to Mailbox

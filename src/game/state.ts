@@ -11,6 +11,7 @@ import type {
   UnlockRule,
   XpSource,
 } from '../types'
+import { CLUBS_ENABLED } from './flags'
 import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } from './xp'
 import {
   applyProficiencyRating,
@@ -241,18 +242,39 @@ export function unlockHint(rule: UnlockRule): string {
     case 'exam':
       return rule.exam === 'prelim' ? 'Pass the Preliminary Exam' : rule.exam === 'midterm' ? 'Pass the Midterm Exam' : 'Pass the Final Exam'
     case 'quotes':
-      return `Unlock ${rule.count} linked quotes`
-    case 'book':
-      return `Read ${rule.pages ?? 1} pages of ${BOOK_BY_ID[rule.bookId].title}`
+      return `Unlock ${rule.count} linked ${rule.count === 1 ? 'quote' : 'quotes'}`
+    case 'book': {
+      const pages = rule.pages ?? 1
+      const title = BOOK_BY_ID[rule.bookId].title
+      if (pages <= 0) return `Open ${title} in the Library`
+      return `Read ${pages} ${pages === 1 ? 'page' : 'pages'} of ${title}`
+    }
     case 'club':
       return `Join ${CLUB_BY_ID[rule.clubId].name}`
     case 'campaign':
       return rule.missionId === 'verona-m1' ? 'Clear Verona Mission 1: Meet Juliet' : 'Clear a Verona mission'
     case 'any':
-      return rule.rules.map(unlockHint).join(' or ')
+      // While clubs are switched off, "Join <club>" is never offered as a way in.
+      return rule.rules
+        .filter((item) => CLUBS_ENABLED || item.type !== 'club')
+        .map(unlockHint)
+        .join(' or ')
     default:
       return 'Keep reading'
   }
+}
+
+/** One clear goal for a locked item: the first way in that the player can take now. */
+export function unlockGoal(state: GameState, rule: UnlockRule): string {
+  if (rule.type === 'any') {
+    const first = rule.rules.find((item) => CLUBS_ENABLED || item.type !== 'club')
+    return first ? unlockGoal(state, first) : unlockHint(rule)
+  }
+  // A goal inside a book that is still locked starts with unlocking that book.
+  if (rule.type === 'book' && !isUnlocked(state, BOOK_BY_ID[rule.bookId].unlock)) {
+    return unlockGoal(state, BOOK_BY_ID[rule.bookId].unlock)
+  }
+  return unlockHint(rule)
 }
 
 export function bookProgressPercent(book: BookDef, pagesRead: number): number {

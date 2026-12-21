@@ -1629,3 +1629,89 @@ body:has(> #nl-badge-frame) {
 @media (prefers-reduced-motion: reduce) {
   .story-screen, .story-outcome { animation: none; }
 }
+
+/* Interface simplification (2026-12-22): Profile, My Cards, single-level header */
+.profile-page { gap: 12px; }
+.profile-summary { display: grid; gap: 8px; }
+.profile-who { display: flex; gap: 12px; align-items: center; }
+.profile-who h2 { margin: 0; font-size: 1.3rem; }
+.profile-who em { color: var(--gold); font-family: var(--font-literary); }
+.profile-who .level-badge { width: 64px; height: 64px; }
+.profile-who .level-badge span { font-size: 1.5rem; }
+.profile-next, .profile-counts { margin: 0; color: var(--muted); font-size: 0.88rem; }
+.profile-summary .helix-meter { justify-content: flex-start; }
+.details-toggle { justify-self: start; }
+.my-cards { display: grid; gap: 10px; }
+.my-cards .person-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.my-cards .person-art img, .my-cards .person-art .portrait-fallback { height: 140px; min-height: 140px; width: 100%; object-fit: cover; }
+.my-cards .person-body { padding: 8px 10px; }
+.my-cards .person-body small { color: var(--muted); font-size: 0.75rem; }
+.mentor-card { border-color: var(--gold); }
+.next-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.next-card {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+}
+.next-card .locked-art { height: 44px; min-height: 44px; width: 44px; border-radius: 10px; font-size: 1rem; }
+.next-card strong { display: block; }
+.next-card small { color: var(--muted); font-size: 0.8rem; }
+.pill-link { cursor: pointer; border: 1px solid var(--gold); color: var(--gold-2); background: rgba(212, 175, 55, 0.14); font-family: inherit; }
+@media (max-width: 720px) {
+  .my-cards .person-grid { grid-template-columns: 1fr 1fr; }
+  .my-cards .person-art img, .my-cards .person-art .portrait-fallback { height: 120px; min-height: 120px; }
+}
+
+/* Story screens: goal bar, progress, speakers, narration (2026-12-22) */
+.story-progress { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; justify-content: center; }
+.story-progress-track { flex: 1; max-width: 160px; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.story-progress-track span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); }
+.story-progress small { color: var(--muted); font-size: 0.72rem; }
+.story-goal {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.12);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  color: var(--gold-2);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
+}
+.story-speaker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 -4px;
+  font-family: var(--font-sans);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+.speaker-avatar img, .speaker-avatar .portrait-fallback {
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 0.72rem;
+  border: 1px solid var(--gold);
+}
+.speaker-name { line-height: 1.2; }
+.stage-note, .stage-layered {
+  border-left: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed rgba(212, 175, 55, 0.3);
+}
+.narration-line { border-style: dashed; background: transparent; }
+.narration-line .story-line-text { font-style: italic; color: var(--muted); }
+.aria-hint .story-speaker { margin: 0; }
+.card-next { justify-self: end; color: var(--gold-2); font-weight: 700; }

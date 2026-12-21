@@ -2,9 +2,9 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ARIA } from '../data/letters'
 import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
-import { CARD_BY_ID } from '../data/catalog'
+import { CARD_BY_ID, CARDS } from '../data/catalog'
 import { CARD_XP } from '../game/state'
-import { layersOf, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
+import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
 import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
 import type { Helix, ToastItem } from '../types'
 import { useGame } from './GameContext'
@@ -35,9 +35,12 @@ export function LayeredText({ text, level, className }: { text: TextLayer; level
   const [index, setIndex] = useState(0)
   const current = layers[index % layers.length]
   const cycles = layers.length > 1
+  // Narration has no name and its own look; a spoken line gets its speaker's name above it.
+  const narration = text.speaker === 'Narrator'
+  const speaker = text.speaker && !narration ? <Speaker name={text.speaker} /> : null
+  const classes = `${className ?? ''} ${narration ? 'narration-line' : ''}`
   const body = (
     <>
-      {text.speaker && <span className="story-line-speaker">{text.speaker}</span>}
       <span className={`story-line-text layer-${current.key}`} lang={current.key === 'ko' ? 'ko' : 'en'}>
         {level < 10 ? highlightTerms(current.value) : current.value}
       </span>
@@ -48,11 +51,50 @@ export function LayeredText({ text, level, className }: { text: TextLayer; level
       </span>
     </>
   )
-  if (!cycles) return <p className={`story-line ${className ?? ''}`}>{body}</p>
+  if (!cycles) {
+    return (
+      <>
+        {speaker}
+        <p className={`story-line ${classes}`}>{body}</p>
+      </>
+    )
+  }
   return (
-    <button type="button" className={`story-line tappable ${className ?? ''}`} onClick={() => setIndex(index + 1)}>
-      {body}
-    </button>
+    <>
+      {speaker}
+      <button type="button" className={`story-line tappable ${classes}`} onClick={() => setIndex(index + 1)}>
+        {body}
+      </button>
+    </>
+  )
+}
+
+/** A speaker's name, large and high-contrast, with a portrait or monogram where the game has one. */
+export function Speaker({ name }: { name: string }) {
+  const card = CARDS.find((item) => item.name === name)
+  const avatar = card ? <Portrait src={card.portrait} name={card.name} /> : name === ARIA.name ? <Portrait name={ARIA.name} /> : null
+  return (
+    <p className="story-speaker">
+      {avatar && <span className="speaker-avatar">{avatar}</span>}
+      <span className="speaker-name">{name}</span>
+    </p>
+  )
+}
+
+/** A long line shown as consecutive cards of at most two sentences ("다음" reveals the next card). */
+function CardedText({ text, level }: { text: TextLayer; level: number }) {
+  const cards = splitIntoCards(text)
+  const [index, setIndex] = useState(0)
+  const last = index >= cards.length - 1
+  return (
+    <>
+      <LayeredText key={index} text={cards[Math.min(index, cards.length - 1)]} level={level} />
+      {!last && (
+        <button type="button" className="text-btn card-next" onClick={() => setIndex(index + 1)}>
+          다음 ▸ {index + 1}/{cards.length}
+        </button>
+      )}
+    </>
   )
 }
 
@@ -177,8 +219,8 @@ function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: Scr
   )
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
       {(screen.lines ?? []).map((line, index) => (
         <LayeredText key={index} text={line} level={level} />
       ))}
@@ -221,8 +263,8 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
   )
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
       {screen.line && <LayeredText text={screen.line} level={level} />}
       <div className="story-choices">
         {(screen.choices ?? []).map((choice) => (
@@ -253,13 +295,13 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
           )}
           {chosen.ariaHint && (
             <div className="aria-hint">
-              <span className="aria-badge">Aria</span>
+              <Speaker name={ARIA.name} />
               <LayeredText text={chosen.ariaHint} level={level} />
             </div>
           )}
           {screen.after && (
             <>
-              <p className="story-speaker">{screen.after.speaker}</p>
+              <Speaker name={screen.after.speaker} />
               <LayeredText text={screen.after.line} level={level} />
             </>
           )}
@@ -271,11 +313,21 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
 }
 
 function LetterScreen({ screen, nextScreenId, level, onCommit, barNode }: ScreenProps) {
-  const bar = (
+  const cards = screen.body ? splitIntoCards(screen.body) : []
+  const [part, setPart] = useState(0)
+  const bar =
+    part < cards.length - 1 ? (
+      <button type="button" className="btn gold story-primary" onClick={() => setPart(part + 1)}>
+        <strong>다음 · Next</strong>
+        <small>
+          {part + 1}/{cards.length}
+        </small>
+      </button>
+    ) : (
       <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId, acceptLetter: true })}>
         {screen.action ? <DualLabel text={screen.action.label} level={level} /> : <strong>Accept</strong>}
       </button>
-  )
+    )
   return (
     <>
     <article className="parchment letter-sheet story-letter">
@@ -286,7 +338,7 @@ function LetterScreen({ screen, nextScreenId, level, onCommit, barNode }: Screen
           <h2>{ARIA.name}</h2>
         </div>
       </header>
-      {screen.body && <LayeredText text={screen.body} level={level} />}
+      {cards[part] && <LayeredText key={part} text={cards[part]} level={level} />}
     </article>
       <Bar node={barNode}>{bar}</Bar>
     </>
@@ -339,9 +391,9 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
 
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
-      {screen.line && <LayeredText text={screen.line} level={level} />}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
+      {screen.line && <LayeredText text={screen.line} level={level} />}
       {screen.target && (
         <ul className={`invitation ${used ? 'readable' : 'faded'}`} aria-label="Capulet invitation">
           {INVITATION.map((name) => (
@@ -376,7 +428,7 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
       )}
       {found && screen.after && (
         <div className="story-outcome">
-          <p className="story-speaker">{screen.after.speaker}</p>
+          <Speaker name={screen.after.speaker} />
           <LayeredText text={screen.after.line} level={level} />
         </div>
       )}
@@ -434,11 +486,11 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
 
   return (
     <>
-      {screen.line && <LayeredText text={screen.line} level={level} />}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.line && <LayeredText text={screen.line} level={level} />}
       {evolved && screen.ariaLine && (
         <div className="aria-hint">
-          <span className="aria-badge">Aria</span>
+          <Speaker name={ARIA.name} />
           <LayeredText text={screen.ariaLine} level={level} />
         </div>
       )}
@@ -553,7 +605,7 @@ function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProp
               <h2>{ARIA.name}</h2>
             </div>
           </header>
-          <LayeredText text={screen.letter.body} level={level} />
+          <CardedText text={screen.letter.body} level={level} />
           <small className="mailbox-note">편지함에 읽음으로 보관됨 · Saved to your Mailbox as read</small>
         </article>
       )}
@@ -634,8 +686,8 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
     onFinish: game.finishStory,
     levelUp,
   }
-  const title = layersOf(mission.title, displayProficiency)[0]?.value
-  const inIntro = !verona.introDone && index <= screens.findIndex((item) => item.id === 's5')
+  const goal = displayProficiency < 10 ? `목표: ${mission.title.ko}` : `Goal: ${mission.title.original}`
+  const progressPct = Math.round(((index + 1) / screens.length) * 100)
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`Verona · ${mission.title.original}`} data-screen={screen.id} data-type={screen.type}>
@@ -644,11 +696,17 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
           <button type="button" className="text-btn story-later" onClick={game.closeStory}>
             나중에 · Later
           </button>
-          <p className="kicker">
-            Verona · {inIntro ? 'Intro' : title} · {index + 1}/{screens.length}
-          </p>
+          <div className="story-progress" aria-label={`Verona ${index + 1} / ${screens.length}`}>
+            <span className="story-progress-track">
+              <span style={{ width: `${progressPct}%` }} />
+            </span>
+            <small>
+              {index + 1}/{screens.length}
+            </small>
+          </div>
           {screen.type !== 'cleared' ? <Hearts hp={verona.hp} /> : <span />}
         </div>
+        <p className="story-goal">{goal}</p>
         <HelixMeter helix={helixOf(state)} compact />
       </header>
       <main className="story-body">
@@ -714,7 +772,7 @@ export function MissionLetterReader({
         </div>
       </header>
       <article className="parchment letter-sheet manuscript story-letter">
-        {body ? <LayeredText text={body} level={displayProficiency} /> : <p className="story-loading">…</p>}
+        {body ? <CardedText text={body} level={displayProficiency} /> : <p className="story-loading">…</p>}
       </article>
       <div className="mission-letter-actions">
         {replyOnly ? (

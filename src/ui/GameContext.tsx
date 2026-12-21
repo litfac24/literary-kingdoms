@@ -23,6 +23,7 @@ import { scaffoldFor } from '../data/scaffold'
 import { countSentences } from '../game/axes'
 import { clearState, loadState, saveState } from '../game/storage'
 import { levelFromXp } from '../game/xp'
+import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from '../game/flags'
 import type { ClubId, DerivedProgress, ExamId, GameState, MailboxTab, Screen, ToastItem } from '../types'
 import type { LibraryTier } from '../game/library'
 import type { Celebration } from './Celebration'
@@ -40,18 +41,16 @@ function celebrationFrom(before: GameState, after: GameState): Celebration | nul
   const xp = after.xp - before.xp
   const starXp = after.starXp - before.starXp
   const bond = bondTotal(after) - bondTotal(before)
-  const proficiencyBefore = before.englishProficiency ?? 1
-  const proficiencyAfter = after.englishProficiency ?? 1
-  const proficiencyChanged =
-    proficiencyAfter !== proficiencyBefore || (after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length
-  if (xp <= 0 && starXp <= 0 && bond <= 0 && !proficiencyChanged) return null
+  // English proficiency is a hidden value (Hyeri, 2026-12-22): it still steers the
+  // text-layer order, but a change in it is never celebrated on screen.
+  if (xp <= 0 && starXp <= 0 && bond <= 0) return null
   return {
     id: Date.now(),
     xp: Math.max(0, xp),
     starXp: Math.max(0, starXp),
     bond: Math.max(0, bond),
-    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level || proficiencyAfter > proficiencyBefore,
-    proficiency: proficiencyChanged ? proficiencyAfter : 0,
+    leveledUp: levelFromXp(after.xp).level > levelFromXp(before.xp).level,
+    proficiency: 0,
   }
 }
 
@@ -145,7 +144,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     setState(after)
     const next = celebrationFrom(before, after)
     if (next) setCelebration(next)
-    if ((after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length) {
+    if (DEV_MODE && (after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length) {
       setLastProficiencyNotice(`영어 능숙도 Lv. ${after.englishProficiency}로 갱신되었습니다.`)
     }
   }
@@ -226,19 +225,19 @@ export function GameProvider({ children }: { children: ReactNode }) {
           setState(markLetterRead(state, letterId))
           return
         }
-        const pack = scaffoldFor(letterId, state.clubId)
+        const pack = scaffoldFor(letterId, visibleClubId(state.clubId))
         const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
         setState(openLetter(state, letterId, sentences))
       },
       answerLetter: (letterId, replyId, replyText, difficulty) => {
-        const letter = letterById(letterId, state.clubId)
+        const letter = letterById(letterId, visibleClubId(state.clubId))
         if (!letter) return
         const result = replyToLetter(
           state,
           letterId,
           replyId,
           replyText,
-          followUpFor(letterId, replyId, replyText, state.clubId),
+          followUpFor(letterId, replyId, replyText, visibleClubId(state.clubId)),
           letter.senderId,
           letter.xp,
           difficulty,
@@ -247,7 +246,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         pushToasts(result.toasts)
       },
       toggleSavedQuote: (letterId) => {
-        const letter = letterById(letterId, state.clubId)
+        const letter = letterById(letterId, visibleClubId(state.clubId))
         if (!letter) return
         setState(
           toggleCommonplace(state, {
@@ -271,7 +270,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (intent?.letterId && isCampaignLetterId(intent.letterId)) {
           setState(markLetterRead(state, intent.letterId))
         } else if (intent?.letterId) {
-          const pack = scaffoldFor(intent.letterId, state.clubId)
+          const pack = scaffoldFor(intent.letterId, visibleClubId(state.clubId))
           const sentences = Math.max(1, countSentences(pack.sentenceEn) + countSentences(pack.sentence2En))
           setState(openLetter(state, intent.letterId, sentences))
         }
@@ -285,7 +284,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       closeStory: () => setStoryOpen(false),
       finishStory: () => {
         setStoryOpen(false)
-        if (!state.clubId) setQuillOpen(true)
+        if (CLUBS_ENABLED && !state.clubId) setQuillOpen(true)
       },
       beginMission: (missionId, firstScreenId) => {
         const next = startMission(state, missionId, firstScreenId)
