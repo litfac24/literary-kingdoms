@@ -8,7 +8,7 @@ import { SORTING_QUESTIONS } from './data/sorting'
 import { CARD_XP, cardCanUnlock, examUnlocked, isUnlocked, quotesForBook, unlockGoal, unlockHint, bookProgressPercent } from './game/state'
 import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from './game/flags'
 import { curvePoints, MAX_LEVEL } from './game/xp'
-import type { ClubId, ExamId, LibraryTab, Screen } from './types'
+import type { CardDef, ClubId, ExamId, LibraryTab, Screen } from './types'
 import { ARIA, mailboxContinuity, unreadLetterCount } from './data/letters'
 import { GameProvider, useGame } from './ui/GameContext'
 import { BookGlyph, ClubInsignia, NavIcon, Portrait, Stars, monogram } from './ui/Insignia'
@@ -280,11 +280,16 @@ function MentorReading({ clubId }: { clubId: ClubId }) {
   )
 }
 
-/** Collected cards first, then at most three locked cards, each with one goal. */
+/**
+ * Collected cards first, then at most three locked cards, each with one goal.
+ * While cards are on hold, a gallery shows everyone the player may meet later.
+ */
 function MyCards() {
   const { state, openProfile, openVisit } = useGame()
   const shown = CARDS.filter((card) => CLUBS_ENABLED || card.kind !== 'professor')
   const collected = shown.filter((card) => state.cards[card.id]?.unlocked).sort(byCanonicalLevel)
+  const characters = shown.filter((card) => card.kind === 'character' && !state.cards[card.id]?.unlocked && !cardCanUnlock(card))
+  const authors = shown.filter((card) => card.kind === 'author' && !state.cards[card.id]?.unlocked && !cardCanUnlock(card))
   const locked = shown
     .filter((card) => !state.cards[card.id]?.unlocked && cardCanUnlock(card))
     // Story cards first (the current mission's reward), then the gentlest goals.
@@ -343,11 +348,41 @@ function MyCards() {
           </ul>
         </>
       )}
+      <MeetLaterGallery title="Characters you may meet" cards={characters} onOpen={openProfile} />
+      <MeetLaterGallery title="Authors you may meet" cards={authors} onOpen={openProfile} />
     </section>
   )
 }
 
-// Mission reward (verona-m1.json), plus Juliet's card when character cards can be earned.
+/** Cards the player cannot earn yet, to look at: portrait, name and role; tap for the full profile. */
+function MeetLaterGallery({ title, cards, onOpen }: { title: string; cards: CardDef[]; onOpen: (cardId: string) => void }) {
+  if (cards.length === 0) return null
+  return (
+    <>
+      <h2 className="section-label">
+        {title} · {cards.length}
+      </h2>
+      <div className="person-grid meet-later">
+        {[...cards].sort(byCanonicalLevel).map((card) => (
+          <article key={card.id} className="person-card not-met">
+            <button type="button" className="person-open" onClick={() => onOpen(card.id)}>
+              <div className="person-art">
+                <Portrait src={card.portrait} name={card.name} />
+                <span className="not-met-chip">Not met yet</span>
+              </div>
+              <div className="person-body">
+                <h3>{card.name}</h3>
+                <small>{card.role}</small>
+              </div>
+            </button>
+          </article>
+        ))}
+      </div>
+    </>
+  )
+}
+
+// Mission reward (verona-m1.json), plus Juliet's card when cards can be earned.
 const VERONA_M1_XP = 50 + (cardCanUnlock(CARD_BY_ID.juliet) ? CARD_XP : 0)
 
 /** Profile: who you are, one level, the current mission, your cards; the rest behind "자세히 보기". */
@@ -534,11 +569,17 @@ function ProfileView({ cardId }: { cardId: string }) {
   const { state, closeProfile, openReader, openVisit, upgrade, activateCard } = useGame()
   const card = CARD_BY_ID[cardId]
   const progress = state.cards[cardId]
+  // Open each profile at its portrait, not wherever the list was scrolled to.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [cardId])
   if (!card || !progress) return null
   const quotes = card.quoteIds.map((id) => QUOTE_BY_ID[id]).filter(Boolean)
   const unlockedQuotes = quotes.filter((quote) => state.unlockedQuotes.includes(quote.id))
   const nextCost = 40 + progress.level * 12
   const mastery = Math.round((progress.level / card.maxLevel) * 100)
+  // A card the player has not met yet can be looked at, but not visited, upgraded or used.
+  const met = progress.unlocked
 
   return (
     <div className="profile-layout">
@@ -546,12 +587,14 @@ function ProfileView({ cardId }: { cardId: string }) {
         <div className="profile-art">
           <Portrait src={card.portrait} name={card.name} />
           <span className="lv-chip">{fameLabel(card.canonicalLevel)}</span>
-          <span className="bond-chip">Bond {state.bonds[card.id] ?? 0}</span>
+          {met ? <span className="bond-chip">Bond {state.bonds[card.id] ?? 0}</span> : <span className="bond-chip not-met-chip">Not met yet</span>}
           <span className="rarity-chip">{card.rarity}</span>
-          <Stars value={progress.stars} />
+          {met && <Stars value={progress.stars} />}
         </div>
         <h2>{card.name}</h2>
         <p className="muted">{card.role}</p>
+        {!met && <p className="profile-blurb">{card.blurb}</p>}
+        {!met && <p className="muted not-met-note">You have not met {card.name} yet. This story opens in a later chapter.</p>}
         <p className="ngram-caption">Fame is ranked with Google Books Ngram.</p>
         {CLUBS_ENABLED && (
         <div className="affinity">
@@ -571,6 +614,13 @@ function ProfileView({ cardId }: { cardId: string }) {
           })}
         </div>
         )}
+        {!met ? (
+          <div className="profile-actions">
+            <button type="button" className="btn ghost" onClick={closeProfile}>
+              Back
+            </button>
+          </div>
+        ) : (
         <div className="profile-actions">
           <button type="button" className="btn gold" onClick={() => openVisit(card.id)}>
             Visit & Converse
@@ -585,11 +635,14 @@ function ProfileView({ cardId }: { cardId: string }) {
             Back
           </button>
         </div>
+        )}
       </section>
 
       <section className="panel profile-detail">
-        <h2 className="section-label">Trump Card Attributes</h2>
+        <h2 className="section-label">{met ? 'Trump Card Attributes' : 'About'}</h2>
         <div className="attr-grid">
+          {met && (
+          <>
           <article>
             <small>Quote Power</small>
             <strong>{(card.quotePower + progress.level * 18).toLocaleString()}</strong>
@@ -600,6 +653,8 @@ function ProfileView({ cardId }: { cardId: string }) {
             <strong>+{card.examHint}%</strong>
             <em>Lyceum hint chance</em>
           </article>
+          </>
+          )}
           <article>
             <small>Literary Era</small>
             <strong>{card.era}</strong>
@@ -608,14 +663,18 @@ function ProfileView({ cardId }: { cardId: string }) {
           <article>
             <small>Fame</small>
             <strong>{fameLabel(card.canonicalLevel)}</strong>
+            {met && (
             <em>
               Mastery {progress.level} / {card.maxLevel} · {mastery}%
             </em>
+            )}
           </article>
         </div>
+        {met && (
         <div className="meter gold">
           <span style={{ width: `${mastery}%` }} />
         </div>
+        )}
 
         <h2 className="section-label">
           Signature Quotes · {unlockedQuotes.length} / {Math.max(quotes.length, 1)} Unlocked
