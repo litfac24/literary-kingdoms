@@ -11,7 +11,7 @@ import type {
   UnlockRule,
   XpSource,
 } from '../types'
-import { CHARACTER_CARDS_ENABLED, CLUBS_ENABLED } from './flags'
+import { CARDS_ENABLED, CLUBS_ENABLED } from './flags'
 import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } from './xp'
 import {
   applyProficiencyRating,
@@ -300,9 +300,9 @@ export function toast(title: string, detail: string, tone: ToastItem['tone']): T
   return { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, title, detail, tone }
 }
 
-/** False for a card that cannot be earned yet (character cards are on hold). */
+/** False for a card that cannot be earned yet (character and author cards are on hold). */
 export function cardCanUnlock(card: CardDef): boolean {
-  return CHARACTER_CARDS_ENABLED || card.kind !== 'character'
+  return CARDS_ENABLED || card.kind === 'professor'
 }
 
 export function refreshUnlocks(state: GameState): { state: GameState; toasts: ToastItem[] } {

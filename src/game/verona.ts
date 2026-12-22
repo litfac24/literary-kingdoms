@@ -176,7 +176,7 @@ export function clearMission(
     next = granted.state
     toasts.push(...granted.toasts)
   }
-  // The Juliet card unlocks through its { type: 'campaign' } rule once character cards are enabled.
+  // The Juliet card unlocks through its { type: 'campaign' } rule once cards are enabled.
   const refreshed = refreshUnlocks(next)
   next = refreshed.state
   toasts.push(...refreshed.toasts.filter((item) => item.tone !== 'level'))
