@@ -17,9 +17,9 @@ export function libraryTierName(tier: LibraryTier): string {
 
 export function englishLoadLabel(level: number): string {
   const stage = scaffoldStage(level)
-  if (stage === 'passage') return '2문장'
-  if (stage === 'sentence') return '1문장'
-  return `${wordCountForLevel(level)}단어`
+  if (stage === 'passage') return 'two sentences'
+  if (stage === 'sentence') return 'one sentence'
+  return `${wordCountForLevel(level)} words`
 }
 
 export interface GuideAdvice {
@@ -43,8 +43,8 @@ export function guideAdvice(input: {
   if (input.unread) {
     return {
       priority: 1,
-      text: `새 편지가 도착했습니다. ${input.unread.senderName}의 편지에서 영어 ${englishLoadLabel(input.englishLevel)}${englishLoadLabel(input.englishLevel).endsWith('단어') ? '를' : '을'} 읽어볼까요?`,
-      cta: '편지 열기',
+      text: `A new letter has arrived from ${input.unread.senderName}. Read ${englishLoadLabel(input.englishLevel)} of English in it?`,
+      cta: 'Open letter',
       action: 'letter',
       letterId: input.unread.id,
     }
@@ -52,8 +52,8 @@ export function guideAdvice(input: {
   if (input.awaiting) {
     return {
       priority: 2,
-      text: '아직 답장하지 않은 편지가 있습니다. 난이도 평가와 함께 답장을 보내 보세요.',
-      cta: '답장하러 가기',
+      text: 'A letter is still waiting for your reply. Rate its difficulty and send an answer.',
+      cta: 'Reply',
       action: 'letter',
       letterId: input.awaiting.id,
     }
@@ -61,8 +61,8 @@ export function guideAdvice(input: {
   if (input.unvisited) {
     return {
       priority: 3,
-      text: '해금된 인물을 방문해 첫 대화를 나눠 보세요 (+25 XP).',
-      cta: '방문하기',
+      text: 'Visit a character you have unlocked and have a first talk (+25 XP).',
+      cta: 'Visit',
       action: 'visit',
       cardId: input.unvisited.id,
     }
@@ -70,24 +70,24 @@ export function guideAdvice(input: {
   if (!input.clubChosen) {
     return {
       priority: 5,
-      text: '먼저 말하는 깃펜의 물음에 답해 보세요. 클럽을 만나면 교수님이 다음 걸음을 함께 골라 드립니다.',
-      cta: '클럽 찾기',
+      text: 'Answer the Talking Quill first. Once you meet your club, a professor will help you choose the next step.',
+      cta: 'Find a club',
       action: 'sort',
     }
   }
   if (input.nextBookId) {
     return {
       priority: 4,
-      text: '서재에서 다음 문장을 읽거나 Lyceum 시험에 도전해 보세요.',
-      cta: '서재 읽기',
+      text: 'Read the next sentences in your Library, or try a Lyceum exam.',
+      cta: 'Read',
       action: 'read',
       bookId: input.nextBookId,
     }
   }
   return {
     priority: 4,
-    text: '서재에서 다음 문장을 읽거나 Lyceum 시험에 도전해 보세요.',
-    cta: '시험장 가기',
+    text: 'Read the next sentences in your Library, or try a Lyceum exam.',
+    cta: 'Go to the Exam Hall',
     action: 'exam',
   }
 }

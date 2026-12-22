@@ -26,7 +26,7 @@ export function XpBurst({ celebration, onDone }: { celebration: Celebration; onD
         ? `+${celebration.starXp} Star`
         : celebration.bond > 0
           ? `+${celebration.bond} Bond`
-          : `영어 능숙도 Lv. ${celebration.proficiency}`
+          : `English level ${celebration.proficiency}`
 
   return (
     <div className="xp-burst" role="status" aria-live="polite" data-xp-burst="true">
@@ -38,7 +38,7 @@ export function XpBurst({ celebration, onDone }: { celebration: Celebration; onD
       {celebration.xp > 0 && celebration.starXp > 0 && <em>+{celebration.starXp} Star</em>}
       {celebration.bond > 0 && (celebration.xp > 0 || celebration.starXp > 0) && <em>+{celebration.bond} Bond</em>}
       {celebration.proficiency > 0 && (celebration.xp > 0 || celebration.starXp > 0 || celebration.bond > 0) && (
-        <em>영어 능숙도 Lv. {celebration.proficiency}</em>
+        <em>English level {celebration.proficiency}</em>
       )}
     </div>
   )

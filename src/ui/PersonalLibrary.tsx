@@ -9,10 +9,10 @@ import { BookGlyph, Portrait } from './Insignia'
 import { PreviewLevelBar } from './Mailbox'
 
 const TIER_CHOICES: { id: LibraryTier | null; label: string }[] = [
-  { id: null, label: '실제 서재' },
-  { id: 1, label: '1 서재' },
-  { id: 2, label: '2 서재' },
-  { id: 3, label: '3 서재' },
+  { id: null, label: 'Real library' },
+  { id: 1, label: 'Library 1' },
+  { id: 2, label: 'Library 2' },
+  { id: 3, label: 'Library 3' },
 ]
 
 export function PersonalLibrary({ showGuide = true }: { showGuide?: boolean }) {
@@ -97,7 +97,10 @@ export function PersonalLibrary({ showGuide = true }: { showGuide?: boolean }) {
           <p className="kicker">Personal Library</p>
           <h2>{libraryTierName(tier)}</h2>
           <small>
-            문장 {progress.sentencesRead}개 · 카드 {CARDS.filter((card) => (CLUBS_ENABLED || card.kind !== 'professor') && state.cards[card.id]?.unlocked).length}장
+            {(() => {
+              const cards = CARDS.filter((card) => (CLUBS_ENABLED || card.kind !== 'professor') && state.cards[card.id]?.unlocked).length
+              return `${progress.sentencesRead} sentence${progress.sentencesRead === 1 ? '' : 's'} · ${cards} card${cards === 1 ? '' : 's'}`
+            })()}
           </small>
         </header>
 
@@ -115,7 +118,7 @@ export function PersonalLibrary({ showGuide = true }: { showGuide?: boolean }) {
               </span>
             ))}
           </span>
-          <span className="shelf-open-hint">서재 열기</span>
+          <span className="shelf-open-hint">Open the Library</span>
           {tier >= 2 && <span className="shelf-scroll" aria-hidden="true" />}
           {tier >= 2 && <span className="inkwell" aria-hidden="true" />}
           {tier === 3 && <span className="lantern" aria-hidden="true" />}
@@ -152,8 +155,8 @@ export function PersonalLibrary({ showGuide = true }: { showGuide?: boolean }) {
 
       {DEV_MODE && <PreviewLevelBar />}
       {DEV_MODE && (
-      <div className="preview-level-bar" role="group" aria-label="서재 미리보기">
-        <p>서재 미리보기</p>
+      <div className="preview-level-bar" role="group" aria-label="Library preview">
+        <p>Library preview</p>
         <div className="preview-pills">
           {TIER_CHOICES.map((choice) => (
             <button
@@ -169,7 +172,7 @@ export function PersonalLibrary({ showGuide = true }: { showGuide?: boolean }) {
         </div>
         {previewLibraryTier !== null && (
           <small>
-            미리보기 {libraryTierName(previewLibraryTier)} · 저장된 서재는 {libraryTierName(realTier)}. 실제 진행은 그대로입니다.
+            Preview {libraryTierName(previewLibraryTier)} · Saved library {libraryTierName(realTier)}. Real progress is unchanged.
           </small>
         )}
       </div>

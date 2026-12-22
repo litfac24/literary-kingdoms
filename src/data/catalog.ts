@@ -678,7 +678,8 @@ const CARD_DEFS: Omit<CardDef, 'canonicalLevel'>[] = [
     examHint: 7,
     linkedBookIds: ['hamlet'],
     quoteIds: ['hamlet-1', 'hamlet-2', 'hamlet-3', 'hamlet-7', 'hamlet-8'],
-    unlock: { type: 'starter' },
+    // New players start with Master Aria only; Hamlet is earned like the other characters.
+    unlock: { type: 'book', bookId: 'hamlet', pages: 3 },
     affinity: { cipher: 86, echo: 70, loom: 64, scales: 58 },
     blurb: 'Prince of Denmark, scholar of Wittenberg, and the play\'s most famous questioner.',
     maxLevel: 20,
