@@ -8,6 +8,7 @@ import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice,
 import { helixOf, INTRO_LAST_SCREEN, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
 import { hintSeen, isTutorialScreen, markHintSeen, remapIntroScreen, TUTORIAL_SCREENS } from '../game/tutorial'
 import type { Helix, ToastItem } from '../types'
+import { SuggestTranslation } from './SaveSettings'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
 
@@ -845,6 +846,7 @@ export function MissionLetterReader({
             Accept
           </button>
         )}
+        <SuggestTranslation lineId={letterId} />
       </div>
     </div>
   )

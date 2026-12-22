@@ -19,6 +19,8 @@ import { HelixMeter, StoryPlayer } from './ui/StoryPlayer'
 import { helixOf, VERONA_M1, veronaOf } from './game/verona'
 import { TUTORIAL_SCREENS } from './game/tutorial'
 import { shouldShowOpening } from './game/opening'
+import { OnlineProvider } from './online/OnlineSave'
+import { ConflictSheet, PrivacySheet, SaveSection } from './ui/SaveSettings'
 import type { OpeningExit } from './ui/Opening'
 
 // The opening sequence loads in its own chunk, only when it plays.
@@ -182,6 +184,8 @@ function AppShell() {
         </Suspense>
       )}
       {CLUBS_ENABLED && game.quillOpen && <QuillModal />}
+      <PrivacySheet />
+      <ConflictSheet />
       {game.celebration && <XpBurst celebration={game.celebration} onDone={game.clearCelebration} />}
       <div className="toast-stack" aria-live="polite">
         {game.toasts.map((toast) => (
@@ -431,6 +435,8 @@ function ProfileScreen() {
         {details ? 'Show less' : 'Show details'}
       </button>
       {details && <ProfileDetails />}
+
+      <SaveSection />
     </div>
   )
 }
@@ -1307,7 +1313,9 @@ function QuillModal() {
 export default function App() {
   return (
     <GameProvider>
-      <AppShell />
+      <OnlineProvider>
+        <AppShell />
+      </OnlineProvider>
     </GameProvider>
   )
 }

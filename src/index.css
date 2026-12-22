@@ -1782,3 +1782,59 @@ body:has(> #nl-badge-frame) {
 .profile-art .bond-chip.not-met-chip { top: auto; left: 12px; bottom: 12px; background: rgba(12, 14, 28, 0.82); color: var(--gold-2); border-color: rgba(212, 175, 55, 0.45); }
 .profile-blurb { margin: 10px 0 4px; line-height: 1.55; }
 .not-met-note { font-style: italic; }
+
+/* Your save: export, import and the optional online save. */
+.save-section { display: grid; gap: 10px; }
+.save-section .section-label { margin: 0; }
+.save-section p { margin: 0; }
+.save-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.save-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.06);
+}
+.save-confirm dl { margin: 0; display: grid; gap: 6px; }
+.save-confirm dt { font-size: 0.78rem; color: var(--muted); }
+.save-confirm dd { margin: 0; }
+.save-message { font-size: 0.9rem; }
+.save-message.ok { color: #9fe0b0; }
+.save-message.error { color: #ffb4a8; }
+.online-block { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid rgba(212, 175, 55, 0.2); }
+.online-block h3 { margin: 0; font-family: var(--font-display); }
+.online-status { font-size: 0.88rem; color: var(--muted); }
+.online-status.synced { color: #9fe0b0; }
+.online-status.conflict, .online-status.error { color: #ffcf8a; }
+.consent-toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9rem; line-height: 1.45; }
+.consent-toggle input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.delete-confirm { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 0.88rem; }
+.privacy-sheet, .conflict-sheet { display: grid; gap: 12px; width: min(520px, 100%); }
+.privacy-sheet h2, .conflict-sheet h2 { margin: 0; font-family: var(--font-display); }
+.privacy-sheet ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; line-height: 1.5; }
+.sign-in-options { display: grid; gap: 10px; }
+.email-sign-in { display: grid; gap: 8px; }
+.email-sign-in label, .suggest-form label { display: grid; gap: 4px; font-size: 0.88rem; color: var(--muted); }
+.email-sign-in input, .suggest-form input, .suggest-form textarea {
+  font: inherit;
+  color: var(--text);
+  background: #0b1222;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.conflict-options { display: grid; gap: 10px; }
+.conflict-option {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(212, 175, 55, 0.06);
+  color: var(--text);
+  font: inherit;
+}
+.conflict-option small { color: var(--muted); }
+.suggest-form { display: grid; gap: 8px; width: 100%; margin-top: 8px; }

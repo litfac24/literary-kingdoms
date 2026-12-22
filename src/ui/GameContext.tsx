@@ -21,7 +21,7 @@ import { followUpFor, isCampaignLetterId, letterById } from '../data/letters'
 import { clearMission, commitScreen, scanWrong, startMission, type ScreenCommit } from '../game/verona'
 import { scaffoldFor } from '../data/scaffold'
 import { countSentences } from '../game/axes'
-import { clearState, loadState, saveState } from '../game/storage'
+import { backupState, clearState, loadState, saveState } from '../game/storage'
 import { levelFromXp } from '../game/xp'
 import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from '../game/flags'
 import type { ClubId, DerivedProgress, ExamId, GameState, MailboxTab, Screen, ToastItem } from '../types'
@@ -106,6 +106,11 @@ interface GameContextValue {
   /** Clears the mission; returns the new level when the clear levels the player up. */
   completeMission: (missionId: string, rewards: { xp: number; skill?: string; replyLetterId?: string }) => number | null
   acceptMissionLetter: (letterId: string) => void
+  /**
+   * Replaces the whole save (import or online save). A backup of the old save stays on the device.
+   * `quiet` (a background online update) keeps the player where they are.
+   */
+  replaceSave: (next: GameState, options?: { quiet?: boolean }) => void
   loadStarter: () => void
   loadPreview: () => void
   resetGame: () => void
@@ -312,6 +317,24 @@ export function GameProvider({ children }: { children: ReactNode }) {
           ...state,
           letters: { ...state.letters, [letterId]: { status: 'replied', replyId: 'accept', replyText: '', followUp: '' } },
         })
+      },
+      replaceSave: (next, options) => {
+        backupState()
+        if (options?.quiet) {
+          setState(refreshUnlocks(ensureCatalog(next)).state)
+          return
+        }
+        setCelebration(null)
+        setMailboxIntent(null)
+        setLastProficiencyNotice(null)
+        setState(refreshUnlocks(ensureCatalog(next)).state)
+        setScreen('home')
+        setReaderBookId(null)
+        setProfileCardId(null)
+        setVisitCardId(null)
+        setQuillOpen(false)
+        setToasts([])
+        setStoryOpen(false)
       },
       loadStarter: () => {
         setCelebration(null)
