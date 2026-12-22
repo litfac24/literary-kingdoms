@@ -194,6 +194,11 @@ export function PrivacySheet() {
           <li>Nothing else is collected. No ads, and your data is not sold or shared.</li>
           <li>You can delete your online data at any time in Profile.</li>
         </ul>
+        <p className="privacy-link">
+          <a href="/privacy.html" target="_blank" rel="noopener">
+            Read the full privacy page
+          </a>
+        </p>
         <label className="consent-toggle">
           <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
           <span>Allow my game data to be used for language-learning research. This is a separate choice and is off unless you tick it.</span>

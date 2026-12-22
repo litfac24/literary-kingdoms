@@ -13,7 +13,7 @@ Profile → **Your save**:
 ## Online save (Supabase, optional)
 
 - **Without sign-in:** the game works exactly as before. The save on the device is always kept and is the offline backup.
-- **Sign-in options:** an email sign-in link, or Google. A short privacy notice comes first.
+- **Sign-in options:** an email sign-in link, or Google. A short privacy notice comes first; it links to the full privacy page, `public/privacy.html` (served at `/privacy.html`).
 - **Research consent:** a separate opt-in, off by default, that can be changed in Profile.
 - **What is stored:** the save (`saves`), a profile row with the research-consent flag (`profiles`), and translation suggestions for Master Aria's letters (`translation_suggestions`). Sign-in data is kept by Supabase Auth.
 - **Schema:** `supabase/schema.sql` creates the tables and the row-level security policies. Each player can read and write only their own rows.
@@ -56,3 +56,13 @@ They are never committed (see `.env.example`). The anon key is public by design;
    2. Go to Deploys → Trigger deploy → Clear cache and deploy site.
 
 Supabase's built-in email sender allows only a few sign-in emails per hour. Before many players use email sign-in, add your own email service under Authentication → Emails → SMTP settings.
+
+### Publishing Google sign-in
+
+Google keeps the app in "Testing" (only listed test users can sign in) until the Branding page has a home page and a privacy policy link. After this branch is merged and deployed, in Google Auth Platform → Branding:
+
+- Application home page: `https://sparkling-pixie-2897f0.netlify.app`
+- Application privacy policy link: `https://sparkling-pixie-2897f0.netlify.app/privacy.html`
+- Authorized domains: add `sparkling-pixie-2897f0.netlify.app` (keep the Supabase domain)
+
+Save, then Audience → Publish app.

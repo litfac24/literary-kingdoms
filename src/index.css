@@ -1838,3 +1838,6 @@ body:has(> #nl-badge-frame) {
 }
 .conflict-option small { color: var(--muted); }
 .suggest-form { display: grid; gap: 8px; width: 100%; margin-top: 8px; }
+
+.privacy-sheet .privacy-link { margin: 4px 0 12px; font-size: 0.9rem; }
+.privacy-sheet .privacy-link a { color: var(--gold-2); }
