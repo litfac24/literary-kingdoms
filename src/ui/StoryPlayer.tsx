@@ -588,7 +588,7 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
 function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProps) {
   const rewards = screen.rewards
   const rewardCard = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
-  // Character cards are on hold, so the Juliet card is not offered as a reward for now.
+  // Cards are on hold, so the Juliet card is not offered as a reward for now.
   const card = rewardCard && cardCanUnlock(rewardCard) ? rewardCard : null
   const skill = rewards?.skill ? SKILL_BY_ID[rewards.skill] : null
   // Real XP: the mission reward plus the usual card-unlock XP (Juliet's card unlocks with the clear).

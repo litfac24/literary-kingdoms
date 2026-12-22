@@ -9,11 +9,12 @@ import type { ClubId } from '../types'
 export const CLUBS_ENABLED = false
 
 /**
- * Character cards wait for their art (Hyeri, 2026-12-22): none can be earned until
- * she brings them in. Saves that already hold one keep it (save version 1).
- * Author cards are not affected. Flip this to let character cards unlock again.
+ * Trump cards (characters and authors) are on hold until Hyeri brings them in
+ * (2026-12-22): none can be earned. Players can still browse every card and its
+ * profile in My Cards. Saves that already hold a card keep it (save version 1).
+ * Flip this to let cards unlock again.
  */
-export const CHARACTER_CARDS_ENABLED = false
+export const CARDS_ENABLED = false
 
 /** Test controls (demo switcher, level and library previews) appear only with ?dev=1. */
 export const DEV_MODE = (() => {

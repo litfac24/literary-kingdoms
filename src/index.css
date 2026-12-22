@@ -1764,3 +1764,21 @@ body:has(> #nl-badge-frame) {
 .tutorial-hint.spoken .text-btn {
   align-self: flex-end;
 }
+/* Cards on hold: everyone the player may meet later, shown in full colour with a quiet label. */
+.my-cards .person-grid.meet-later { margin-bottom: 18px; }
+.person-card.not-met { border-style: dashed; }
+.person-card.not-met .person-art { position: relative; }
+.not-met-chip {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(12, 14, 28, 0.82);
+  color: var(--gold-2);
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+.profile-art .bond-chip.not-met-chip { top: auto; left: 12px; bottom: 12px; background: rgba(12, 14, 28, 0.82); color: var(--gold-2); border-color: rgba(212, 175, 55, 0.45); }
+.profile-blurb { margin: 10px 0 4px; line-height: 1.55; }
+.not-met-note { font-style: italic; }
