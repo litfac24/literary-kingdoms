@@ -21,6 +21,7 @@ import {
   literaryLevelFromSentences,
   proficiencyStars,
 } from './axes'
+import { remapIntroScreen } from './tutorial'
 
 export const PAGE_XP = 12
 export const QUOTE_XP = 40
@@ -422,10 +423,11 @@ export function ensureCatalog(state: GameState): GameState {
       verona: {
         introDone: false,
         currentMissionId: null,
-        currentScreenId: null,
         clearedMissions: [],
         hp: 3,
         ...state.campaigns?.verona,
+        // Saves from before the 3-screen tutorial: s1 → s2 and s3 → s4 (the screens that hold their text).
+        currentScreenId: remapIntroScreen(state.campaigns?.verona?.currentScreenId ?? null),
       },
     },
   }

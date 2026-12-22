@@ -5,7 +5,8 @@ import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
 import { CARD_BY_ID, CARDS } from '../data/catalog'
 import { CARD_XP, cardCanUnlock } from '../game/state'
 import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
-import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
+import { helixOf, INTRO_LAST_SCREEN, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
+import { hintSeen, isTutorialScreen, markHintSeen, remapIntroScreen, TUTORIAL_SCREENS } from '../game/tutorial'
 import type { Helix, ToastItem } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
@@ -126,14 +127,14 @@ export function HelixMeter({ helix, compact = false }: { helix: Helix; compact?:
     return points.join(' ')
   }
   return (
-    <div className={`helix-meter ${compact ? 'compact' : ''}`} data-lead={lead} aria-label={`Honor ${helix.honor}, Defiance ${helix.defiance}`}>
+    <div className={`helix-meter ${compact ? 'compact' : ''}`} data-lead={lead} aria-label={`Honor ${helix.honor}, Love ${helix.defiance}`}>
       <svg viewBox={`0 0 ${width} 24`} width={width} height={24} aria-hidden="true">
         <polyline className="strand defiance" points={strand(Math.PI)} strokeWidth={1.2 + helix.defiance / 40} />
         <polyline className="strand honor" points={strand(0)} strokeWidth={1.2 + helix.honor / 40} />
       </svg>
       <span className="helix-values">
         <b className="honor">Honor {helix.honor}</b>
-        <b className="defiance">Defiance {helix.defiance}</b>
+        <b className="defiance">Love {helix.defiance}</b>
       </span>
     </div>
   )
@@ -209,6 +210,33 @@ function StageNote({ note, stage, level = 1 }: { note?: string; stage?: TextLaye
   return <p className="stage-note">{note}</p>
 }
 
+/** A one-time coach mark for a tutorial screen: a plain English tip, or a line spoken by a character. */
+function TutorialHint({ screenId, tip, hint, level }: { screenId: string; tip?: string; hint?: TextLayer; level: number }) {
+  const [show] = useState(() => Boolean(tip || hint) && !hintSeen(screenId))
+  const [open, setOpen] = useState(show)
+  useEffect(() => {
+    if (show) markHintSeen(screenId)
+  }, [show, screenId])
+  if (!open || (!tip && !hint)) return null
+  return (
+    <div className={`tutorial-hint ${hint ? 'spoken' : ''}`} role="note">
+      {hint ? (
+        <div className="tutorial-hint-spoken">
+          <LayeredText text={hint} level={level} />
+        </div>
+      ) : (
+        <>
+          <span aria-hidden="true">💡</span>
+          <p>{tip}</p>
+        </>
+      )}
+      <button type="button" className="text-btn" onClick={() => setOpen(false)}>
+        Got it
+      </button>
+    </div>
+  )
+}
+
 function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: ScreenProps) {
   const [mask, setMask] = useState<string | null>(null)
   const label = screen.action?.label
@@ -223,6 +251,12 @@ function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: Scr
   )
   return (
     <>
+      {screen.titleCard && (
+        <div className="title-card">
+          <p className="kicker">Romeo and Juliet</p>
+          <LayeredText text={screen.titleCard} level={level} className="title-card-line" />
+        </div>
+      )}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.speaker && <Speaker name={screen.speaker} />}
       {(screen.lines ?? []).map((line, index) => (
@@ -269,6 +303,9 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
     <>
       <StageNote note={screen.note} stage={screen.stage} level={level} />
       {screen.speaker && <Speaker name={screen.speaker} />}
+      {(screen.lines ?? []).map((line, index) => (
+        <LayeredText key={index} text={line} level={level} />
+      ))}
       {screen.line && <LayeredText text={screen.line} level={level} />}
       <div className="story-choices">
         {(screen.choices ?? []).map((choice) => (
@@ -292,7 +329,7 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
             )}
             {(choice.helixSet || choice.helixShift) && (
               <span className={`strand-tag ${choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')}`}>
-                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? 'Honor' : 'Defiance'}
+                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? 'Honor' : 'Love'}
               </span>
             )}
           </button>
@@ -638,7 +675,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
   const [notices, setNotices] = useState<ToastItem[]>([])
   // The screen on display. Kept locally so the cleared screen stays up after progress resets.
   const [localScreenId, setLocalScreenId] = useState<string | null>(
-    verona.currentMissionId === missionId ? verona.currentScreenId : null,
+    verona.currentMissionId === missionId ? remapIntroScreen(verona.currentScreenId) : null,
   )
 
   const screens = mission?.screens ?? []
@@ -691,14 +728,25 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
     onCommit: (commit) => {
       const notes = game.commitStoryScreen({ ...commit, missionId, screenId: screen.id })
       setNotices(notes)
+      if (missionId === VERONA_M1 && screen.id === INTRO_LAST_SCREEN) {
+        // The tutorial ends on Aria's letter: Accept lands on Home, and Mission 1 continues from there.
+        game.closeStory()
+        game.setScreen('home')
+        return
+      }
       if (commit.nextScreenId) setLocalScreenId(commit.nextScreenId)
     },
     onScanWrong: game.missScan,
     onFinish: game.finishStory,
     levelUp,
   }
-  const goal = `Goal: ${uiText(mission.title)}`
-  const progressPct = Math.round(((index + 1) / screens.length) * 100)
+  // The tutorial (first three screens) has its own goal and counter; Mission 1 counts from the screen after it.
+  const tutorial = missionId === VERONA_M1 && isTutorialScreen(screen.id)
+  const missionScreens = missionId === VERONA_M1 ? screens.filter((item) => !isTutorialScreen(item.id)) : screens
+  const stepIndex = tutorial ? TUTORIAL_SCREENS.indexOf(screen.id as (typeof TUTORIAL_SCREENS)[number]) : missionScreens.findIndex((item) => item.id === screen.id)
+  const stepCount = tutorial ? TUTORIAL_SCREENS.length : missionScreens.length
+  const goal = tutorial ? 'Goal: Meet Master Aria' : `Goal: ${uiText(mission.title)}`
+  const progressPct = Math.round(((stepIndex + 1) / stepCount) * 100)
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`Verona · ${mission.title.original}`} data-screen={screen.id} data-type={screen.type}>
@@ -707,15 +755,16 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
           <button type="button" className="text-btn story-later" onClick={game.closeStory}>
             Later
           </button>
-          <div className="story-progress" aria-label={`Verona ${index + 1} / ${screens.length}`}>
+          <div className="story-progress" aria-label={`${tutorial ? 'Tutorial' : 'Verona'} ${stepIndex + 1} / ${stepCount}`}>
             <span className="story-progress-track">
               <span style={{ width: `${progressPct}%` }} />
             </span>
             <small>
-              {index + 1}/{screens.length}
+              {tutorial && <span className="story-progress-label">Tutorial </span>}
+              {stepIndex + 1}/{stepCount}
             </small>
           </div>
-          {screen.type !== 'cleared' ? <Hearts hp={verona.hp} /> : <span />}
+          {screen.type !== 'cleared' && !tutorial ? <Hearts hp={verona.hp} /> : <span />}
         </div>
         <p className="story-goal">{goal}</p>
         <HelixMeter helix={helixOf(state)} compact />
@@ -731,6 +780,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
               ))}
             </ul>
           )}
+          {tutorial && <TutorialHint key={screen.id} screenId={screen.id} tip={screen.tutorialTip} hint={screen.tutorialHint} level={displayProficiency} />}
           {screen.type === 'narration' && <NarrationScreen {...props} />}
           {screen.type === 'dialogue' && <DialogueScreen {...props} />}
           {screen.type === 'letter' && <LetterScreen {...props} />}
@@ -739,7 +789,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
         </section>
       </main>
       <footer className="story-bar">
-        <SkillBelt skills={skills} level={displayProficiency} />
+        {!tutorial && <SkillBelt skills={skills} level={displayProficiency} />}
         <div className="story-action" ref={setBarNode} />
       </footer>
     </div>

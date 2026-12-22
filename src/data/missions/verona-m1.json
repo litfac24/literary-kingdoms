@@ -7,24 +7,10 @@
   },
   "screens": [
     {
-      "id": "s1",
-      "type": "narration",
-      "speaker": "Chorus",
-      "note": "A parchment unrolls over a dark Verona skyline; a voice reads the Prologue.",
-      "lines": [
-        {
-          "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
-          "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
-          "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
-          "source": "Prologue"
-        }
-      ]
-    },
-    {
       "id": "s2",
       "type": "narration",
       "speaker": "Chorus",
-      "note": "This line glows red, then the ink fades away.",
+      "note": "A parchment unrolls over a dark Verona skyline. One line glows red, then the ink fades away.",
       "lines": [
         {
           "original": "A pair of star-cross'd lovers take their life;",
@@ -43,25 +29,20 @@
           "original": "Begin",
           "ko": "시작"
         }
-      }
-    },
-    {
-      "id": "s3",
-      "type": "narration",
-      "speaker": "Master Aria",
-      "note": "Aria steps out of a gust of wind, holding a sealed letter.",
-      "lines": [
-        {
-          "original": "I am Aria. I will write to you, and you will answer with your actions.",
-          "ko": "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
-        }
-      ]
+      },
+      "titleCard": {
+        "original": "Two households, both alike in dignity, / In fair Verona, where we lay our scene,",
+        "modernEn": "Two families, equally noble, in beautiful Verona, where our story takes place.",
+        "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
+        "source": "Prologue"
+      },
+      "tutorialTip": "Tap a line to see it in modern English or Korean."
     },
     {
       "id": "s4",
       "type": "dialogue",
       "speaker": "Master Aria",
-      "note": "Two glowing strands twist around each other; two cards appear.",
+      "note": "Aria steps out of a gust of wind. Two glowing strands twist around each other; two cards appear.",
       "line": {
         "original": "Every story begins with who you are. Choose.",
         "ko": "모든 이야기는 네가 누구인지에서 시작된단다. 선택해야 한다."
@@ -88,9 +69,9 @@
           "id": "defiance",
           "uiLabel": true,
           "text": {
-            "original": "Defiance",
-            "ko": "저항",
-            "modernEn": "Breaking the rules for a goal you believe is noble."
+            "original": "Love",
+            "ko": "사랑",
+            "modernEn": "Following your heart's desire, even against your name."
           },
           "helixSet": {
             "honor": 40,
@@ -102,7 +83,19 @@
           }
         }
       ],
-      "resultNote": "The quill writes the chosen fate verse."
+      "resultNote": "The quill writes the chosen fate verse.",
+      "lines": [
+        {
+          "original": "I am Aria. I will write to you, and you will answer with your actions.",
+          "ko": "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
+        }
+      ],
+      "tutorialHint": {
+        "original": "Choose, and watch the balance sway: / Which way leans thy heart today?",
+        "modernEn": "Make your choice, and watch the balance tip. Which way is your heart leaning today?",
+        "ko": "선택하라, 그리고 저울이 기우는 것을 지켜보라. 오늘 네 마음은 어느 쪽으로 기우느냐?",
+        "speaker": "Queen Mab"
+      }
     },
     {
       "id": "s5",
@@ -118,7 +111,8 @@
           "original": "Accept",
           "ko": "수락"
         }
-      }
+      },
+      "tutorialTip": "Missions arrive as letters. Accept one to begin."
     },
     {
       "id": "s6",
