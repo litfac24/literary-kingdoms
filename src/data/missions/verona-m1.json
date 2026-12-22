@@ -52,8 +52,8 @@
       "note": "Aria steps out of a gust of wind, holding a sealed letter.",
       "lines": [
         {
-          "original": "I am Aria, your professor. I will write to you, and you will answer with your actions.",
-          "ko": "나는 네 스승, Aria란다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
+          "original": "I am Aria. I will write to you, and you will answer with your actions.",
+          "ko": "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
         }
       ]
     },
@@ -69,6 +69,7 @@
       "choices": [
         {
           "id": "honor",
+          "uiLabel": true,
           "text": {
             "original": "Honor",
             "ko": "명예",
@@ -85,6 +86,7 @@
         },
         {
           "id": "defiance",
+          "uiLabel": true,
           "text": {
             "original": "Defiance",
             "ko": "저항",

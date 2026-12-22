@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { allLetters, letterById } from '../data/letters'
+import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from '../game/flags'
 import { scaffoldFor, type ScaffoldPack, type ScaffoldWord } from '../data/scaffold'
 import {
   defaultScaffoldMode,
@@ -21,12 +22,13 @@ const TABS: { id: MailboxTab; label: string }[] = [
 
 const FILTERS: { id: MailSenderFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'professors', label: 'Professors' },
+  // Master Aria is the only professor who writes while clubs are off.
+  { id: 'professors', label: CLUBS_ENABLED ? 'Professors' : 'Master Aria' },
   { id: 'authors', label: 'Authors & Characters' },
 ]
 
 const PREVIEW_LEVELS = [1, 2, 3, 10, 15]
-const DIFFICULTY_LABELS = ['1 매우 쉬움', '2 쉬움', '3 보통', '4 어려움', '5 매우 어려움']
+const DIFFICULTY_LABELS = ['1 Very easy', '2 Easy', '3 Just right', '4 Hard', '5 Very hard']
 
 function statusOf(letters: Record<string, { status: string }>, letterId: string) {
   return letters[letterId]?.status ?? 'unread'
@@ -40,8 +42,8 @@ export function DifficultyRating({
   onChange: (rating: number) => void
 }) {
   return (
-    <div className="difficulty-rating" role="group" aria-label="난이도 평가">
-      <p>난이도 평가</p>
+    <div className="difficulty-rating" role="group" aria-label="Rate the difficulty">
+      <p>Rate the difficulty</p>
       <div className="difficulty-pills">
         {DIFFICULTY_LABELS.map((label, index) => {
           const rating = index + 1
@@ -65,8 +67,8 @@ export function DifficultyRating({
 export function PreviewLevelBar() {
   const { previewProficiency, setPreviewProficiency, progress } = useGame()
   return (
-    <div className="preview-level-bar" role="group" aria-label="테스트 레벨 미리보기">
-      <p>테스트 레벨 미리보기</p>
+    <div className="preview-level-bar" role="group" aria-label="Test level preview">
+      <p>Test level preview</p>
       <div className="preview-pills">
         <button
           type="button"
@@ -74,7 +76,7 @@ export function PreviewLevelBar() {
           data-preview-level="real"
           onClick={() => setPreviewProficiency(null)}
         >
-          실제 Lv. {progress.englishProficiency}
+          Real Lv. {progress.englishProficiency}
         </button>
         {PREVIEW_LEVELS.map((level) => (
           <button
@@ -90,7 +92,7 @@ export function PreviewLevelBar() {
       </div>
       {previewProficiency !== null && (
         <small>
-          미리보기 Lv. {previewProficiency} · 저장된 영어 능숙도 Lv. {progress.englishProficiency}. 실제 진행은 그대로입니다.
+          Preview Lv. {previewProficiency} · Saved English level Lv. {progress.englishProficiency}. Real progress is unchanged.
         </small>
       )}
     </div>
@@ -103,7 +105,8 @@ export function MailboxScreen() {
   const [filter, setFilter] = useState<MailSenderFilter>('all')
   const [manualOpenId, setManualOpenId] = useState<string | null>(null)
   const [intentDismissed, setIntentDismissed] = useState(false)
-  const { clubId, campaigns } = state
+  const clubId = visibleClubId(state.clubId)
+  const { campaigns } = state
   const letters = useMemo(() => allLetters({ clubId, campaigns }), [clubId, campaigns])
   const openId = manualOpenId ?? (intentDismissed ? null : mailboxIntent?.letterId ?? null)
 
@@ -161,7 +164,7 @@ export function MailboxScreen() {
 
   return (
     <div className="stack mailbox">
-      <PreviewLevelBar />
+      {DEV_MODE && <PreviewLevelBar />}
       <div className="tabs">
         {TABS.map((item) => (
           <button key={item.id} type="button" className={tab === item.id ? 'on' : ''} onClick={() => setTab(item.id)}>
@@ -180,7 +183,7 @@ export function MailboxScreen() {
         </div>
       )}
 
-      {!state.clubId && tab !== 'commonplace' && (
+      {CLUBS_ENABLED && !state.clubId && tab !== 'commonplace' && (
         <p className="mailbox-note">Your Club Professor’s letters arrive after the Talking Quill names your club. Authors and characters may still write.</p>
       )}
 
@@ -402,9 +405,9 @@ function LetterScaffold({
 
 function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => void }) {
   const { state, answerLetter, toggleSavedQuote, displayProficiency, previewProficiency, lastProficiencyNotice, progress } = useGame()
-  const letter = letterById(letterId, state.clubId)
+  const letter = letterById(letterId, visibleClubId(state.clubId))
   const progressLetter = state.letters[letterId]
-  const pack = scaffoldFor(letterId, state.clubId)
+  const pack = scaffoldFor(letterId, visibleClubId(state.clubId))
   const [modeOverride, setModeOverride] = useState<'words' | 'sequential' | null>(null)
   const [modeLevel, setModeLevel] = useState(displayProficiency)
   const [gloss, setGloss] = useState<string | null>(null)
@@ -432,7 +435,7 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
       data-scaffold-mode={mode}
       data-preview={previewProficiency ?? 'real'}
     >
-      <PreviewLevelBar />
+      {DEV_MODE && <PreviewLevelBar />}
       <header className="letter-reader-head">
         <button type="button" className="text-btn" onClick={onClose}>
           Back to Mailbox
@@ -446,12 +449,12 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
         </div>
       </header>
 
-      <div className="mode-toggle" role="group" aria-label="초보 제시 방식">
+      <div className="mode-toggle" role="group" aria-label="Beginner reading mode">
         <button type="button" className={mode === 'words' ? 'on' : ''} data-mode="words" onClick={() => setModeOverride('words')}>
-          단어 삽입
+          Words in Korean
         </button>
         <button type="button" className={mode === 'sequential' ? 'on' : ''} data-mode="sequential" onClick={() => setModeOverride('sequential')}>
-          한·영 순차
+          Korean, then English
         </button>
       </div>
 
@@ -486,7 +489,7 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
             <p>{chosen?.label}</p>
             {chosen?.detail && <p className="letter-detail">{chosen.detail}</p>}
             {progressLetter?.replyText && <p>{progressLetter.replyText}</p>}
-            {progressLetter?.difficulty && <p>난이도 평가 {progressLetter.difficulty}</p>}
+            {progressLetter?.difficulty && <p>Difficulty rating {progressLetter.difficulty}</p>}
             {lastProficiencyNotice && (
               <p className="proficiency-confirm" data-proficiency-confirm="true" role="status">
                 {lastProficiencyNotice} {proficiencyStarText(progress.englishProficiency)} Lv. {progress.englishProficiency}

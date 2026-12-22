@@ -13,6 +13,8 @@ export interface TextLayer {
 export interface MissionChoice {
   id: string
   text: TextLayer
+  /** A one-word label (e.g. Honor), shown in English with its gloss; not a story sentence. */
+  uiLabel?: boolean
   /** Sets the helix to exact values (intro choice). */
   helixSet?: { honor: number; defiance: number }
   /** Moves the named strand +10 and the other −10. */
@@ -129,4 +131,40 @@ export function layersOf(text: TextLayer, level: number): { key: 'ko' | 'modernE
   return layerOrder(level)
     .map((key) => ({ key, value: text[key] }))
     .filter((item): item is { key: 'ko' | 'modernEn' | 'original'; value: string } => Boolean(item.value))
+}
+
+/** Most sentences one story card may show (Hyeri, 2026-12-22). */
+export const MAX_SENTENCES_PER_CARD = 2
+
+function sentenceChunks(value: string): string[] {
+  const sentences: string[] = []
+  for (const part of value.split(/(?<=[.!?])\s+/)) {
+    // A signature such as "— A." stays with the sentence before it.
+    if (sentences.length > 0 && /^—/.test(part)) sentences[sentences.length - 1] += ` ${part}`
+    else if (part.trim()) sentences.push(part)
+  }
+  const chunks: string[] = []
+  for (let index = 0; index < sentences.length; index += MAX_SENTENCES_PER_CARD) {
+    chunks.push(sentences.slice(index, index + MAX_SENTENCES_PER_CARD).join(' '))
+  }
+  return chunks
+}
+
+/**
+ * Splits a long line into consecutive cards of at most two sentences, without
+ * changing a word. Every language layer is split at the same sentence breaks; if
+ * the layers do not line up, the line is left whole.
+ */
+export function splitIntoCards(text: TextLayer): TextLayer[] {
+  const keys = (['original', 'modernEn', 'ko'] as const).filter((key) => text[key])
+  const split = keys.map((key) => sentenceChunks(text[key] as string))
+  const count = split[0]?.length ?? 1
+  if (count <= 1 || split.some((chunks) => chunks.length !== count)) return [text]
+  return Array.from({ length: count }, (_, index) => {
+    const card: TextLayer = { ...text, ko: '' }
+    keys.forEach((key, keyIndex) => {
+      card[key] = split[keyIndex][index]
+    })
+    return card
+  })
 }

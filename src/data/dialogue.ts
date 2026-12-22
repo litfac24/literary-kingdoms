@@ -1,4 +1,5 @@
 import type { ClubId } from '../types'
+import { CLUBS_ENABLED } from '../game/flags'
 
 export interface DialogueTopic {
   id: 'work' | 'line' | 'club' | 'exam'
@@ -307,7 +308,7 @@ export const DIALOGUES: Record<string, CharacterDialogue> = {
     topics: [
       { id: 'work', label: 'Ask about Verona', reply: 'Two households, both alike in dignity, and both too proud to stop. In Verona the streets remember every quarrel. I would rather the story remembered something else.' },
       { id: 'line', label: 'Hear a famous line', reply: '“My only love sprung from my only hate!” I said it the moment the Nurse told me your name. A Montague. Of all the faces in that hall, I had to choose my father’s enemy.' },
-      { id: 'club', label: 'Juliet’s advice', reply: 'Whatever your club, look past the mask to the one who wears it. The fakes at the feast were dressed exactly as I was.' },
+      { id: 'club', label: 'Juliet’s advice', reply: 'Look past the mask to the one who wears it. The fakes at the feast were dressed exactly as I was.' },
       { id: 'exam', label: 'Lyceum exam hint', reply: 'My play is Romeo and Juliet, by William Shakespeare. Romeo first sees me at my father’s feast in Act 1, Scene 5.' },
     ],
   },
@@ -323,6 +324,7 @@ export function greetingFor(cardId: string, clubId: ClubId | null): string {
   if (clubId && dialogue.clubNotes?.[clubId]) {
     return `${dialogue.greeting} ${dialogue.clubNotes[clubId]}`
   }
+  if (!CLUBS_ENABLED) return dialogue.greeting
   if (!clubId && dialogue.clubNotes) {
     return `${dialogue.greeting} The Talking Quill has not yet named your club. Read widely until it does.`
   }

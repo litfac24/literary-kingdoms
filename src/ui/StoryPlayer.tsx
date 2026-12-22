@@ -2,15 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ARIA } from '../data/letters'
 import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
-import { CARD_BY_ID } from '../data/catalog'
-import { CARD_XP } from '../game/state'
-import { layersOf, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
+import { CARD_BY_ID, CARDS } from '../data/catalog'
+import { CARD_XP, cardCanUnlock } from '../game/state'
+import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
 import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
 import type { Helix, ToastItem } from '../types'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
 
-const LAYER_LABEL = { ko: '한국어', modernEn: 'Modern English', original: 'Shakespeare' } as const
+const LAYER_LABEL = { ko: 'Korean', modernEn: 'Modern English', original: 'Shakespeare' } as const
 const TERM_RE = new RegExp(`(${SKILL_TERMS.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')
 
 function highlightTerms(text: string): ReactNode {
@@ -35,28 +35,75 @@ export function LayeredText({ text, level, className }: { text: TextLayer; level
   const [index, setIndex] = useState(0)
   const current = layers[index % layers.length]
   const cycles = layers.length > 1
+  // Narration has no name and its own look; a spoken line gets its speaker's name above it.
+  const narration = text.speaker === 'Narrator'
+  const speaker = text.speaker && !narration ? <Speaker name={text.speaker} /> : null
+  const classes = `${className ?? ''} ${narration ? 'narration-line' : ''}`
   const body = (
     <>
-      {text.speaker && <span className="story-line-speaker">{text.speaker}</span>}
       <span className={`story-line-text layer-${current.key}`} lang={current.key === 'ko' ? 'ko' : 'en'}>
         {level < 10 ? highlightTerms(current.value) : current.value}
       </span>
       <span className="story-line-meta">
         {cycles && <em>{current.key === 'original' && !text.source ? 'English' : LAYER_LABEL[current.key]}</em>}
         {text.source && <em>{text.source === 'Prologue' ? 'Prologue' : `Act ${text.source}`}</em>}
-        {cycles && <em className="tap-hint">탭하여 전환 ↻</em>}
+        {cycles && <em className="tap-hint">Tap to switch ↻</em>}
       </span>
     </>
   )
-  if (!cycles) return <p className={`story-line ${className ?? ''}`}>{body}</p>
+  if (!cycles) {
+    return (
+      <>
+        {speaker}
+        <p className={`story-line ${classes}`}>{body}</p>
+      </>
+    )
+  }
   return (
-    <button type="button" className={`story-line tappable ${className ?? ''}`} onClick={() => setIndex(index + 1)}>
-      {body}
-    </button>
+    <>
+      {speaker}
+      <button type="button" className={`story-line tappable ${classes}`} onClick={() => setIndex(index + 1)}>
+        {body}
+      </button>
+    </>
   )
 }
 
-/** Primary layer plus the next layer in small type (for buttons). */
+/** A speaker's name, large and high-contrast, with a portrait or monogram where the game has one. */
+export function Speaker({ name }: { name: string }) {
+  const card = CARDS.find((item) => item.name === name)
+  const avatar = card ? <Portrait src={card.portrait} name={card.name} /> : name === ARIA.name ? <Portrait name={ARIA.name} /> : null
+  return (
+    <p className="story-speaker">
+      {avatar && <span className="speaker-avatar">{avatar}</span>}
+      <span className="speaker-name">{name}</span>
+    </p>
+  )
+}
+
+/** A long line shown as consecutive cards of at most two sentences ("Next" reveals the next card). */
+function CardedText({ text, level }: { text: TextLayer; level: number }) {
+  const cards = splitIntoCards(text)
+  const [index, setIndex] = useState(0)
+  const last = index >= cards.length - 1
+  return (
+    <>
+      <LayeredText key={index} text={cards[Math.min(index, cards.length - 1)]} level={level} />
+      {!last && (
+        <button type="button" className="text-btn card-next" onClick={() => setIndex(index + 1)}>
+          Next ▸ {index + 1}/{cards.length}
+        </button>
+      )}
+    </>
+  )
+}
+
+/** Interface text is English only (Hyeri, 2026-12-22): the English layer of a label, or Korean if a label has no English. */
+function uiText(text: TextLayer): string {
+  return text.original ?? text.modernEn ?? text.ko
+}
+
+/** Primary layer plus the next layer in small type (story choices keep their layers). */
 function DualLabel({ text, level }: { text: TextLayer; level: number }) {
   const layers = layersOf(text, level)
   return (
@@ -85,8 +132,8 @@ export function HelixMeter({ helix, compact = false }: { helix: Helix; compact?:
         <polyline className="strand honor" points={strand(0)} strokeWidth={1.2 + helix.honor / 40} />
       </svg>
       <span className="helix-values">
-        <b className="honor">명예 {helix.honor}</b>
-        <b className="defiance">저항 {helix.defiance}</b>
+        <b className="honor">Honor {helix.honor}</b>
+        <b className="defiance">Defiance {helix.defiance}</b>
       </span>
     </div>
   )
@@ -117,7 +164,6 @@ function SkillBelt({ skills, level }: { skills: string[]; level: number }) {
           return (
             <button key={id} type="button" className={openId === id ? 'on' : ''} onClick={() => setOpenId(openId === id ? null : id)}>
               <strong>{skill.en}</strong>
-              <small>{skill.ko}</small>
             </button>
           )
         })}
@@ -172,13 +218,13 @@ function NarrationScreen({ screen, nextScreenId, level, onCommit, barNode }: Scr
         className="btn gold story-primary"
         onClick={() => onCommit({ nextScreenId, grantSkill: screen.grantSkill, mask: mask ?? undefined })}
       >
-        {label ? <DualLabel text={label} level={level} /> : <strong>계속 · Continue</strong>}
+        <strong>{label ? uiText(label) : 'Continue'}</strong>
       </button>
   )
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
       {(screen.lines ?? []).map((line, index) => (
         <LayeredText key={index} text={line} level={level} />
       ))}
@@ -213,16 +259,16 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
             })
           }
         >
-          <strong>계속 · Continue</strong>
+          <strong>Continue</strong>
         </button>
       ) : (
-        <p className="bar-hint">선택지를 고르세요 · Choose</p>
+        <p className="bar-hint">Choose one</p>
       )
   )
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
       {screen.line && <LayeredText text={screen.line} level={level} />}
       <div className="story-choices">
         {(screen.choices ?? []).map((choice) => (
@@ -233,11 +279,20 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
             onClick={() => setChosen(choice)}
             aria-pressed={chosen?.id === choice.id}
           >
-            <DualLabel text={choice.text} level={level} />
-            {choice.text.modernEn && layersOf(choice.text, level)[1]?.key !== 'modernEn' && <small className="choice-gloss">{choice.text.modernEn}</small>}
+            {choice.uiLabel ? (
+              <>
+                <strong>{uiText(choice.text)}</strong>
+                {choice.text.modernEn && <small className="choice-gloss">{choice.text.modernEn}</small>}
+              </>
+            ) : (
+              <>
+                <DualLabel text={choice.text} level={level} />
+                {choice.text.modernEn && layersOf(choice.text, level)[1]?.key !== 'modernEn' && <small className="choice-gloss">{choice.text.modernEn}</small>}
+              </>
+            )}
             {(choice.helixSet || choice.helixShift) && (
               <span className={`strand-tag ${choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')}`}>
-                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? '명예 Honor' : '저항 Defiance'}
+                {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? 'Honor' : 'Defiance'}
               </span>
             )}
           </button>
@@ -253,13 +308,13 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
           )}
           {chosen.ariaHint && (
             <div className="aria-hint">
-              <span className="aria-badge">Aria</span>
+              <Speaker name={ARIA.name} />
               <LayeredText text={chosen.ariaHint} level={level} />
             </div>
           )}
           {screen.after && (
             <>
-              <p className="story-speaker">{screen.after.speaker}</p>
+              <Speaker name={screen.after.speaker} />
               <LayeredText text={screen.after.line} level={level} />
             </>
           )}
@@ -271,11 +326,21 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
 }
 
 function LetterScreen({ screen, nextScreenId, level, onCommit, barNode }: ScreenProps) {
-  const bar = (
-      <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId, acceptLetter: true })}>
-        {screen.action ? <DualLabel text={screen.action.label} level={level} /> : <strong>Accept</strong>}
+  const cards = screen.body ? splitIntoCards(screen.body) : []
+  const [part, setPart] = useState(0)
+  const bar =
+    part < cards.length - 1 ? (
+      <button type="button" className="btn gold story-primary" onClick={() => setPart(part + 1)}>
+        <strong>Next</strong>
+        <small>
+          {part + 1}/{cards.length}
+        </small>
       </button>
-  )
+    ) : (
+      <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId, acceptLetter: true })}>
+        <strong>{screen.action ? uiText(screen.action.label) : 'Accept'}</strong>
+      </button>
+    )
   return (
     <>
     <article className="parchment letter-sheet story-letter">
@@ -286,7 +351,7 @@ function LetterScreen({ screen, nextScreenId, level, onCommit, barNode }: Screen
           <h2>{ARIA.name}</h2>
         </div>
       </header>
-      {screen.body && <LayeredText text={screen.body} level={level} />}
+      {cards[part] && <LayeredText key={part} text={cards[part]} level={level} />}
     </article>
       <Bar node={barNode}>{bar}</Bar>
     </>
@@ -317,11 +382,11 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
   if (used && found) {
     bar = (
       <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId, grantSkill: screen.grantSkill })}>
-        <strong>계속 · Continue</strong>
+        <strong>Continue</strong>
       </button>
     )
   } else if (used) {
-    bar = <p className="bar-hint">초대장에서 {screen.target} 이름을 누르세요 · Tap {screen.target}</p>
+    bar = <p className="bar-hint">Tap {screen.target} on the invitation</p>
   } else {
     bar = (
       <button
@@ -332,16 +397,16 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
           else setPicking(!picking)
         }}
       >
-        <strong>기술 사용 · Use skill</strong>
+        <strong>Use skill</strong>
       </button>
     )
   }
 
   return (
     <>
-      {screen.speaker && <p className="story-speaker">{screen.speaker}</p>}
-      {screen.line && <LayeredText text={screen.line} level={level} />}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.speaker && <Speaker name={screen.speaker} />}
+      {screen.line && <LayeredText text={screen.line} level={level} />}
       {screen.target && (
         <ul className={`invitation ${used ? 'readable' : 'faded'}`} aria-label="Capulet invitation">
           {INVITATION.map((name) => (
@@ -358,25 +423,24 @@ function SkillScreen({ screen, nextScreenId, level, skills, onCommit, barNode }:
           ))}
         </ul>
       )}
-      {used && !screen.target && <p className="skill-success">✓ {SKILL_BY_ID[requires]?.en} · {SKILL_BY_ID[requires]?.ko}</p>}
+      {used && !screen.target && <p className="skill-success">✓ {SKILL_BY_ID[requires]?.en}</p>}
       {picking && (
         <div className="skill-picker" role="group" aria-label="Choose a skill">
           {skills.map((id) => (
             <button key={id} type="button" onClick={() => applySkill(id)}>
               <strong>{SKILL_BY_ID[id]?.en}</strong>
-              <small>{SKILL_BY_ID[id]?.ko}</small>
             </button>
           ))}
         </div>
       )}
       {hint && screen.hint && (
         <div className="story-hint" role="status">
-          <LayeredText text={screen.hint} level={level} />
+          <p>{uiText(screen.hint)}</p>
         </div>
       )}
       {found && screen.after && (
         <div className="story-outcome">
-          <p className="story-speaker">{screen.after.speaker}</p>
+          <Speaker name={screen.after.speaker} />
           <LayeredText text={screen.after.line} level={level} />
         </div>
       )}
@@ -399,15 +463,15 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
     bar = (
       <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId: screen.id, evolveSkill: evolve })}>
         <strong>
-          {SKILL_BY_ID[evolve?.from ?? '']?.en ?? 'Torch'} · {SKILL_BY_ID[evolve?.from ?? '']?.ko ?? '횃불'}
+          {SKILL_BY_ID[evolve?.from ?? '']?.en ?? 'Torch'}
         </strong>
-        <small>기술 사용 · Use skill</small>
+        <small>Use skill</small>
       </button>
     )
   } else if (solved) {
     bar = (
       <button type="button" className="btn gold story-primary" onClick={() => onCommit({ nextScreenId })}>
-        <strong>계속 · Continue</strong>
+        <strong>Continue</strong>
       </button>
     )
   } else if (target) {
@@ -425,20 +489,20 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
           }
         }}
       >
-        <strong>이 사람이다 · She is the one</strong>
+        <strong>She is the one</strong>
       </button>
     )
   } else {
-    bar = <p className="bar-hint">가면 쓴 소녀를 눌러 살피세요 · Tap a masked girl to scan</p>
+    bar = <p className="bar-hint">Tap a masked girl to scan</p>
   }
 
   return (
     <>
-      {screen.line && <LayeredText text={screen.line} level={level} />}
       <StageNote note={screen.note} stage={screen.stage} level={level} />
+      {screen.line && <LayeredText text={screen.line} level={level} />}
       {evolved && screen.ariaLine && (
         <div className="aria-hint">
-          <span className="aria-badge">Aria</span>
+          <Speaker name={ARIA.name} />
           <LayeredText text={screen.ariaLine} level={level} />
         </div>
       )}
@@ -460,7 +524,7 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
               </span>
               <span className="figure-num">{index + 1}</span>
               {(selected === item.id || gone || unmasked) && (
-                <span className="figure-label">{layersOf(item.label, level)[0]?.value}</span>
+                <span className="figure-label">{uiText(item.label)}</span>
               )}
             </button>
           )
@@ -468,15 +532,14 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
       </div>
       {target && !solved && (
         <div className="scan-readout" key={target.id}>
-          <p className="kicker">{SKILL_BY_ID['examine-body'].en} · {SKILL_BY_ID['examine-body'].ko}</p>
-          <LayeredText text={target.label} level={level} />
+          <p className="kicker">{SKILL_BY_ID['examine-body'].en} · {uiText(target.label)}</p>
           <LayeredText text={target.scan} level={level} />
         </div>
       )}
       {missed.length > 0 && !solved && (
         <div className="scan-miss" role="status" key={missed.length}>
           {screen.wrong?.line && <LayeredText text={screen.wrong.line} level={level} />}
-          <p>−1 HP · 다시 고르세요.</p>
+          <p>−1 HP · Choose again.</p>
         </div>
       )}
       {solved && <StageNote note={screen.right?.note} stage={screen.right?.stage} level={level} />}
@@ -487,39 +550,41 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
 
 function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProps) {
   const rewards = screen.rewards
-  const card = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
+  const rewardCard = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
+  // Cards are on hold, so the Juliet card is not offered as a reward for now.
+  const card = rewardCard && cardCanUnlock(rewardCard) ? rewardCard : null
   const skill = rewards?.skill ? SKILL_BY_ID[rewards.skill] : null
   // Real XP: the mission reward plus the usual card-unlock XP (Juliet's card unlocks with the clear).
   const missionXp = rewards?.xp ?? 0
   const cardXp = card ? CARD_XP : 0
   const bar = (
       <button type="button" className="btn gold story-primary" onClick={onFinish}>
-        <strong>계속 · Continue</strong>
+        <strong>Continue</strong>
       </button>
   )
   return (
     <>
-      {screen.title && <LayeredText text={screen.title} level={level} className="cleared-title" />}
+      {screen.title && <h2 className="cleared-title">{uiText(screen.title)}</h2>}
       {rewards && (
         <section className="reward-xp" aria-label="XP">
-          <p className="kicker">보상 · Rewards</p>
+          <p className="kicker">Rewards</p>
           <dl>
             <div>
-              <dt>미션 완료 · Mission</dt>
+              <dt>Mission cleared</dt>
               <dd>+{missionXp} XP</dd>
             </div>
             {card && (
               <div>
-                <dt>{card.name} 카드 · Card</dt>
+                <dt>{card.name} card</dt>
                 <dd>+{cardXp} XP</dd>
               </div>
             )}
             <div className="reward-total">
-              <dt>합계 · Total</dt>
+              <dt>Total</dt>
               <dd>{missionXp + cardXp} XP</dd>
             </div>
           </dl>
-          {levelUp && <p className="reward-level">Level {levelUp} 달성 · Level up</p>}
+          {levelUp && <p className="reward-level">Level up: Level {levelUp}</p>}
         </section>
       )}
       {card && (
@@ -535,9 +600,7 @@ function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProp
         <div className="reward-row">
           <span className="reward-icon" aria-hidden="true">✧</span>
           <div className="reward-copy">
-            <strong>
-              {skill.en} · {skill.ko}
-            </strong>
+            <strong>{skill.en}</strong>
             <small>{skill.effect}</small>
           </div>
         </div>
@@ -553,8 +616,8 @@ function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProp
               <h2>{ARIA.name}</h2>
             </div>
           </header>
-          <LayeredText text={screen.letter.body} level={level} />
-          <small className="mailbox-note">편지함에 읽음으로 보관됨 · Saved to your Mailbox as read</small>
+          <CardedText text={screen.letter.body} level={level} />
+          <small className="mailbox-note">Saved to your Mailbox as read</small>
         </article>
       )}
       <Bar node={barNode}>{bar}</Bar>
@@ -602,7 +665,7 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
   if (error) {
     return (
       <div className="story-overlay" role="dialog" aria-modal="true">
-        <p className="mailbox-empty">미션을 불러오지 못했습니다. Could not load the mission.</p>
+        <p className="mailbox-empty">Could not load the mission.</p>
         <button type="button" className="btn ghost" onClick={game.closeStory}>
           Back
         </button>
@@ -634,21 +697,27 @@ export function StoryPlayer({ missionId = VERONA_M1 }: { missionId?: string }) {
     onFinish: game.finishStory,
     levelUp,
   }
-  const title = layersOf(mission.title, displayProficiency)[0]?.value
-  const inIntro = !verona.introDone && index <= screens.findIndex((item) => item.id === 's5')
+  const goal = `Goal: ${uiText(mission.title)}`
+  const progressPct = Math.round(((index + 1) / screens.length) * 100)
 
   return (
     <div className="story-overlay" role="dialog" aria-modal="true" aria-label={`Verona · ${mission.title.original}`} data-screen={screen.id} data-type={screen.type}>
       <header className="story-head">
         <div className="story-head-row">
           <button type="button" className="text-btn story-later" onClick={game.closeStory}>
-            나중에 · Later
+            Later
           </button>
-          <p className="kicker">
-            Verona · {inIntro ? 'Intro' : title} · {index + 1}/{screens.length}
-          </p>
+          <div className="story-progress" aria-label={`Verona ${index + 1} / ${screens.length}`}>
+            <span className="story-progress-track">
+              <span style={{ width: `${progressPct}%` }} />
+            </span>
+            <small>
+              {index + 1}/{screens.length}
+            </small>
+          </div>
           {screen.type !== 'cleared' ? <Hearts hp={verona.hp} /> : <span />}
         </div>
+        <p className="story-goal">{goal}</p>
         <HelixMeter helix={helixOf(state)} compact />
       </header>
       <main className="story-body">
@@ -714,16 +783,16 @@ export function MissionLetterReader({
         </div>
       </header>
       <article className="parchment letter-sheet manuscript story-letter">
-        {body ? <LayeredText text={body} level={displayProficiency} /> : <p className="story-loading">…</p>}
+        {body ? <CardedText text={body} level={displayProficiency} /> : <p className="story-loading">…</p>}
       </article>
       <div className="mission-letter-actions">
         {replyOnly ? (
-          <p className="mailbox-note">답장 · Reply — 수락할 필요 없음 · No action needed</p>
+          <p className="mailbox-note">Reply · No action needed</p>
         ) : accepted ? (
-          <p className="mailbox-note">수락함 · Accepted</p>
+          <p className="mailbox-note">Accepted</p>
         ) : (
           <button type="button" className="btn gold" onClick={() => acceptMissionLetter(letterId)}>
-            수락 · Accept
+            Accept
           </button>
         )}
       </div>

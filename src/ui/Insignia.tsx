@@ -83,7 +83,7 @@ export function NavIcon({ name }: { name: string }) {
       </svg>
     )
   }
-  if (name === 'persons') {
+  if (name === 'persons' || name === 'profile') {
     return (
       <svg {...props}>
         <circle cx="12" cy="8" r="3.2" />
@@ -224,7 +224,7 @@ export function Stars({ value, max = 5 }: { value: number; max?: number }) {
     <span className="stars" aria-label={`${value} of ${max} stars`}>
       {Array.from({ length: max }, (_, index) => (
         <span key={index} className={index < value ? 'star on' : 'star'}>
-          ★
+          {index < value ? '★' : '☆'}
         </span>
       ))}
     </span>

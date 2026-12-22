@@ -1,4 +1,4 @@
-export type Screen = 'home' | 'persons' | 'mailbox' | 'library' | 'lyceum' | 'clubs' | 'levels'
+export type Screen = 'home' | 'persons' | 'mailbox' | 'library' | 'lyceum' | 'clubs' | 'levels' | 'profile'
 
 export type ClubId = 'cipher' | 'echo' | 'scales' | 'loom'
 

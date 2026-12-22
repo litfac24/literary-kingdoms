@@ -202,3 +202,47 @@ Game Maker의 검토(충돌·옛 저장·구조는 이상 없음)에서 나온 �
 **검증**
 - 빌드·타입 검사 통과. 린트 오류 0건, 경고 6건(이전과 같은 목록).
 - 390×844 플레이 테스트 54/54 통과, 두 번 실행.
+
+## 13. 화면 단순화 (2026-12-22)
+
+채널 문서 01:17, 01:22, 01:26, 01:31, 01:39 항목(하이리 승인)을 한 브랜치에 반영했습니다. 화면 표시만 바꿨고, 저장 형식은 `version: 1` 그대로이며 저장된 필드는 하나도 지우지 않았습니다.
+
+**전체 화면**
+- 테스트 도구(Lv. 1 Starter / Lv. 14 Preview / Reset, 테스트 레벨 미리보기, 서재 미리보기)는 주소 끝에 `?dev=1`을 붙였을 때만 보입니다.
+- 상단: 레벨 하나(Lv)와 XP 막대 하나, 칭호(Novice Reader → Bookkeeper → Canon Scholar → Peerless Scholar), 잉크만 표시. "Rank 1 of 4", 문학·인물 이해 레벨, 영어 능숙도, Pages, "No Club yet"은 뺐습니다.
+- 하단 탭 4개: Home, Library, Mailbox, Profile. Persons는 Profile 안의 My Cards로, Lyceum은 Library의 "Exam Hall" 버튼으로 옮겼습니다.
+- 영어 능숙도는 숨은 값입니다. 언어 층 순서(Lv 1–9 한국어 먼저)는 그대로 이 값을 씁니다. 능숙도가 바뀌어도 화면에 알리지 않습니다(`?dev=1`에서는 보임).
+
+**Home**: 주요 카드 하나. 미션 1을 깨기 전에는 Verona 카드(목표 + 이어하기), 깬 뒤에는 말하는 깃펜의 안내 카드입니다. 서재의 빈 칸, 책상 위 Mailbox, 아래쪽 문 세 개(Exam Hall, My Club, Commonplace Book)는 뺐습니다(각각 하단 탭에 있음).
+
+**Profile**: 이름·칭호, 레벨과 XP 막대, 다음 한 줄(예: "Lv. 2까지 180 XP · Verona 미션 1을 깨면 +150"), 명예/저항, 현재 미션과 이어하기 버튼, 카드·기술·문장 수, My Cards. XP 곡선, XP 출처, 모은 것(문장·카드·책·명언 수, Pages)은 "자세히 보기" 안에 있습니다.
+
+**My Cards**: Master Aria가 맨 앞, 그다음 모은 카드, 그다음 잠긴 카드 최대 3장(각각 목표 한 줄). 목록에서는 Ngram 레벨과 희귀도를 뺐습니다. 카드 상세에서는 Ngram 레벨 대신 명성 이름(Legendary / Celebrated / Renowned / Known)을 보여 줍니다. Bond는 "Bond 2"처럼 Lv 없이 씁니다.
+
+**이야기 화면**
+- 머리 아래에 목표 막대("목표: Juliet을 만나라", 미션 JSON의 제목 사용). "VERONA · INTRO · 1/13" 대신 진행 막대와 "1/13".
+- 말하는 사람 이름을 크게 표시하고, Aria는 모노그램(MA)을 붙였습니다(카드 그림이 있는 인물은 그림). Aria의 모든 대사는 "Master Aria"로 표시합니다.
+- 서술(Narrator)과 무대 지문은 이름 없이 기울임꼴 + 점선 테두리로 구분합니다.
+- 한 카드에 최대 두 문장: 세 문장인 아리아 편지 두 통(s5, s13 답장)을 문장 경계에서 두 장으로 나눴습니다. 문구는 그대로이고, "다음 · Next"를 누르면 이어집니다. 다른 줄은 모두 두 문장 이하입니다.
+- s3 아리아 대사: "I am Aria. I will write to you, and you will answer with your actions." / "나는 Aria다. 내가 편지를 쓰면, 너는 행동으로 답해야 한다."
+
+**클럽 스위치** (`src/game/flags.ts`의 `CLUBS_ENABLED = false`)가 숨기는 곳
+1. 하단 Clubs 탭과 Clubs 화면
+2. 클럽 교수 4명: My Cards, Home 안내 카드의 교수 초상, 카드 상세
+3. 상단 "No Club yet" / 클럽 이름
+4. Profile 자세히 보기의 클럽 순위(Four Clubs Standings)
+5. 미션 1 클리어 뒤 말하는 깃펜의 클럽 배정 창(QuillModal)과 Home 안내의 "클럽 찾기"
+6. Mailbox의 클럽 교수 편지와 "Your Club Professor's letters…" 안내
+7. Library의 Mentor's Shelf 탭, 멘토 추천 도서, Mentor's Pick 표시
+8. 카드 상세의 Club Affinity, 방문 화면의 클럽 이름과 "Advice for my Club" 주제
+9. 잠금 해제 안내의 "Join <클럽>" 선택지
+- 이미 클럽에 가입한 저장도 똑같이 숨깁니다. `clubId`, 교수 카드, 답장한 편지 기록은 저장에 그대로 남습니다. 스위치를 `true`로 바꾸면 모두 돌아옵니다(하단 탭은 5개가 됨).
+
+**고친 버그**
+- 별: 빈 별도 같은 ★ 모양(회색)이라 그림 위에서 다섯 개가 다 찬 것처럼 보였습니다. 빈 별을 ☆로 바꿨습니다.
+- 잠긴 카드 "Read 0 pages of …" → "Open … in the Library". 그 책이 아직 잠겨 있으면 책을 여는 조건(예: "Reach Level 6")을 보여 줍니다.
+- "Unlock 1 linked quotes" → "Unlock 1 linked quote".
+
+**검증**
+- 빌드·타입 검사 통과. 린트 오류 0건, 경고 6건(이전과 같은 목록).
+- 390×844 플레이 테스트 78/78 통과(기존 54 + 단순화 24), 두 번 실행. 기존 항목 중 둘은 의도한 변화에 맞춰 바꿨습니다: 미션 1 뒤 깃펜 창이 "뜨지 않음"을 확인, s5 편지는 두 장(다음 → 수락).

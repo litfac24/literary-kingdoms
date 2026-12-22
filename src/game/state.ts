@@ -11,6 +11,7 @@ import type {
   UnlockRule,
   XpSource,
 } from '../types'
+import { CARDS_ENABLED, CLUBS_ENABLED } from './flags'
 import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } from './xp'
 import {
   applyProficiencyRating,
@@ -77,8 +78,8 @@ export function createStarterState(): GameState {
       pride: { pagesRead: 0, lastReadAt: 1 },
     },
     unlockedQuotes: ['aesop-1', 'aesop-2', 'hamlet-1'],
-    cards: baseCards(['hamlet']),
-    activeCardId: 'hamlet',
+    cards: baseCards([]),
+    activeCardId: null,
     lifeTokens: 0,
     exams: {
       prelim: emptyExam(),
@@ -241,18 +242,39 @@ export function unlockHint(rule: UnlockRule): string {
     case 'exam':
       return rule.exam === 'prelim' ? 'Pass the Preliminary Exam' : rule.exam === 'midterm' ? 'Pass the Midterm Exam' : 'Pass the Final Exam'
     case 'quotes':
-      return `Unlock ${rule.count} linked quotes`
-    case 'book':
-      return `Read ${rule.pages ?? 1} pages of ${BOOK_BY_ID[rule.bookId].title}`
+      return `Unlock ${rule.count} linked ${rule.count === 1 ? 'quote' : 'quotes'}`
+    case 'book': {
+      const pages = rule.pages ?? 1
+      const title = BOOK_BY_ID[rule.bookId].title
+      if (pages <= 0) return `Open ${title} in the Library`
+      return `Read ${pages} ${pages === 1 ? 'page' : 'pages'} of ${title}`
+    }
     case 'club':
       return `Join ${CLUB_BY_ID[rule.clubId].name}`
     case 'campaign':
       return rule.missionId === 'verona-m1' ? 'Clear Verona Mission 1: Meet Juliet' : 'Clear a Verona mission'
     case 'any':
-      return rule.rules.map(unlockHint).join(' or ')
+      // While clubs are switched off, "Join <club>" is never offered as a way in.
+      return rule.rules
+        .filter((item) => CLUBS_ENABLED || item.type !== 'club')
+        .map(unlockHint)
+        .join(' or ')
     default:
       return 'Keep reading'
   }
+}
+
+/** One clear goal for a locked item: the first way in that the player can take now. */
+export function unlockGoal(state: GameState, rule: UnlockRule): string {
+  if (rule.type === 'any') {
+    const first = rule.rules.find((item) => CLUBS_ENABLED || item.type !== 'club')
+    return first ? unlockGoal(state, first) : unlockHint(rule)
+  }
+  // A goal inside a book that is still locked starts with unlocking that book.
+  if (rule.type === 'book' && !isUnlocked(state, BOOK_BY_ID[rule.bookId].unlock)) {
+    return unlockGoal(state, BOOK_BY_ID[rule.bookId].unlock)
+  }
+  return unlockHint(rule)
 }
 
 export function bookProgressPercent(book: BookDef, pagesRead: number): number {
@@ -278,6 +300,11 @@ export function toast(title: string, detail: string, tone: ToastItem['tone']): T
   return { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, title, detail, tone }
 }
 
+/** False for a card that cannot be earned yet (character and author cards are on hold). */
+export function cardCanUnlock(card: CardDef): boolean {
+  return CARDS_ENABLED || card.kind === 'professor'
+}
+
 export function refreshUnlocks(state: GameState): { state: GameState; toasts: ToastItem[] } {
   const toasts: ToastItem[] = []
   let next = { ...state, books: { ...state.books }, cards: { ...state.cards } }
@@ -292,7 +319,7 @@ export function refreshUnlocks(state: GameState): { state: GameState; toasts: To
 
   for (const card of CARDS) {
     const current = next.cards[card.id]
-    if (!current.unlocked && isUnlocked(next, card.unlock)) {
+    if (!current.unlocked && cardCanUnlock(card) && isUnlocked(next, card.unlock)) {
       next.cards[card.id] = { unlocked: true, level: 1, stars: card.rarity === 'legendary' ? 3 : card.rarity === 'epic' ? 2 : 1 }
       next = addXp(next, CARD_XP, 'cards')
       next.starXp += CARD_XP
@@ -334,7 +361,7 @@ export function collectPage(state: GameState, bookId: string, rating = 3): { sta
   next = { ...next, englishProficiency: rated.level, proficiencyHistory: rated.history }
   const toasts: ToastItem[] = [
     toast(`+${PAGE_XP} XP`, `${book.title} · page collected`, 'xp'),
-    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+    toast('English level', `Lv. ${rated.level}`, 'level'),
   ]
 
   if (page.quoteId && !next.unlockedQuotes.includes(page.quoteId)) {
@@ -556,7 +583,7 @@ export function replyToLetter(
   next = addXp(next, xp, 'mailbox')
   const toasts: ToastItem[] = [
     toast('Letter answered', `+${xp} XP · +1 Bond`, 'xp'),
-    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+    toast('English level', `Lv. ${rated.level}`, 'level'),
   ]
   const afterLevel = levelFromXp(next.xp).level
   if (afterLevel > beforeLevel) {

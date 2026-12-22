@@ -81,13 +81,13 @@ export function grantSkill(state: GameState, skillId: string): { state: GameStat
           quote,
           author: skill.line.speaker ? `${skill.line.speaker} · William Shakespeare` : 'William Shakespeare',
           work: `Romeo and Juliet ${source}`.trim(),
-          note: `Skill: ${skill.en} (${skill.ko})`,
+          note: `Skill: ${skill.en}`,
           savedAt: now,
         },
       ],
     }
   }
-  return { state: next, toasts: [toast('New skill', `${skill.en} · ${skill.ko}`, 'quote')] }
+  return { state: next, toasts: [toast('New skill', skill.en, 'quote')] }
 }
 
 export function evolveSkill(state: GameState, from: string, to: string): { state: GameState; toasts: ToastItem[] } {
@@ -176,7 +176,7 @@ export function clearMission(
     next = granted.state
     toasts.push(...granted.toasts)
   }
-  // The Juliet card unlocks through its { type: 'campaign' } rule (adds the usual card XP and Ink).
+  // The Juliet card unlocks through its { type: 'campaign' } rule once cards are enabled.
   const refreshed = refreshUnlocks(next)
   next = refreshed.state
   toasts.push(...refreshed.toasts.filter((item) => item.tone !== 'level'))
