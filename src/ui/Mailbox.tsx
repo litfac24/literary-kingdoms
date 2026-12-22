@@ -22,7 +22,8 @@ const TABS: { id: MailboxTab; label: string }[] = [
 
 const FILTERS: { id: MailSenderFilter; label: string }[] = [
   { id: 'all', label: 'All' },
-  { id: 'professors', label: 'Professors' },
+  // Master Aria is the only professor who writes while clubs are off.
+  { id: 'professors', label: CLUBS_ENABLED ? 'Professors' : 'Master Aria' },
   { id: 'authors', label: 'Authors & Characters' },
 ]
 
