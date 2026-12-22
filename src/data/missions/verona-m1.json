@@ -69,6 +69,7 @@
       "choices": [
         {
           "id": "honor",
+          "uiLabel": true,
           "text": {
             "original": "Honor",
             "ko": "명예",
@@ -85,6 +86,7 @@
         },
         {
           "id": "defiance",
+          "uiLabel": true,
           "text": {
             "original": "Defiance",
             "ko": "저항",

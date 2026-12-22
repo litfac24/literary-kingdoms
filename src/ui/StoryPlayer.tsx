@@ -279,8 +279,17 @@ function DialogueScreen({ screen, nextScreenId, level, onCommit, barNode }: Scre
             onClick={() => setChosen(choice)}
             aria-pressed={chosen?.id === choice.id}
           >
-            <DualLabel text={choice.text} level={level} />
-            {choice.text.modernEn && layersOf(choice.text, level)[1]?.key !== 'modernEn' && <small className="choice-gloss">{choice.text.modernEn}</small>}
+            {choice.uiLabel ? (
+              <>
+                <strong>{uiText(choice.text)}</strong>
+                {choice.text.modernEn && <small className="choice-gloss">{choice.text.modernEn}</small>}
+              </>
+            ) : (
+              <>
+                <DualLabel text={choice.text} level={level} />
+                {choice.text.modernEn && layersOf(choice.text, level)[1]?.key !== 'modernEn' && <small className="choice-gloss">{choice.text.modernEn}</small>}
+              </>
+            )}
             {(choice.helixSet || choice.helixShift) && (
               <span className={`strand-tag ${choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')}`}>
                 {(choice.helixShift ?? (choice.helixSet && choice.helixSet.honor > choice.helixSet.defiance ? 'honor' : 'defiance')) === 'honor' ? 'Honor' : 'Defiance'}

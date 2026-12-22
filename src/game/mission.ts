@@ -13,6 +13,8 @@ export interface TextLayer {
 export interface MissionChoice {
   id: string
   text: TextLayer
+  /** A one-word label (e.g. Honor), shown in English with its gloss; not a story sentence. */
+  uiLabel?: boolean
   /** Sets the helix to exact values (intro choice). */
   helixSet?: { honor: number; defiance: number }
   /** Moves the named strand +10 and the other −10. */
