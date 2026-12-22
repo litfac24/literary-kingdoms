@@ -1754,3 +1754,13 @@ body:has(> #nl-badge-frame) {
 .story-progress-label {
   font-weight: 600;
 }
+.tutorial-hint.spoken {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.tutorial-hint-spoken {
+  width: 100%;
+}
+.tutorial-hint.spoken .text-btn {
+  align-self: flex-end;
+}

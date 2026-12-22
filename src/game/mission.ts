@@ -53,7 +53,9 @@ export interface MissionScreen {
   line?: TextLayer
   /** Title card shown above the screen (the tutorial's first screen). */
   titleCard?: TextLayer
-  /** One-time tutorial hint for this screen. */
+  /** One-time tutorial tip for this screen (interface text, English only). */
+  tutorialTip?: string
+  /** One-time tutorial hint spoken by a character, with the usual three layers. */
   tutorialHint?: TextLayer
   action?: { label: TextLayer }
   choices?: MissionChoice[]

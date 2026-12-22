@@ -27,7 +27,7 @@ const FILTERS: { id: MailSenderFilter; label: string }[] = [
 ]
 
 const PREVIEW_LEVELS = [1, 2, 3, 10, 15]
-const DIFFICULTY_LABELS = ['1 매우 쉬움', '2 쉬움', '3 보통', '4 어려움', '5 매우 어려움']
+const DIFFICULTY_LABELS = ['1 Very easy', '2 Easy', '3 Just right', '4 Hard', '5 Very hard']
 
 function statusOf(letters: Record<string, { status: string }>, letterId: string) {
   return letters[letterId]?.status ?? 'unread'
@@ -41,8 +41,8 @@ export function DifficultyRating({
   onChange: (rating: number) => void
 }) {
   return (
-    <div className="difficulty-rating" role="group" aria-label="난이도 평가">
-      <p>난이도 평가</p>
+    <div className="difficulty-rating" role="group" aria-label="Rate the difficulty">
+      <p>Rate the difficulty</p>
       <div className="difficulty-pills">
         {DIFFICULTY_LABELS.map((label, index) => {
           const rating = index + 1
@@ -66,8 +66,8 @@ export function DifficultyRating({
 export function PreviewLevelBar() {
   const { previewProficiency, setPreviewProficiency, progress } = useGame()
   return (
-    <div className="preview-level-bar" role="group" aria-label="테스트 레벨 미리보기">
-      <p>테스트 레벨 미리보기</p>
+    <div className="preview-level-bar" role="group" aria-label="Test level preview">
+      <p>Test level preview</p>
       <div className="preview-pills">
         <button
           type="button"
@@ -75,7 +75,7 @@ export function PreviewLevelBar() {
           data-preview-level="real"
           onClick={() => setPreviewProficiency(null)}
         >
-          실제 Lv. {progress.englishProficiency}
+          Real Lv. {progress.englishProficiency}
         </button>
         {PREVIEW_LEVELS.map((level) => (
           <button
@@ -91,7 +91,7 @@ export function PreviewLevelBar() {
       </div>
       {previewProficiency !== null && (
         <small>
-          미리보기 Lv. {previewProficiency} · 저장된 영어 능숙도 Lv. {progress.englishProficiency}. 실제 진행은 그대로입니다.
+          Preview Lv. {previewProficiency} · Saved English level Lv. {progress.englishProficiency}. Real progress is unchanged.
         </small>
       )}
     </div>
@@ -448,12 +448,12 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
         </div>
       </header>
 
-      <div className="mode-toggle" role="group" aria-label="초보 제시 방식">
+      <div className="mode-toggle" role="group" aria-label="Beginner reading mode">
         <button type="button" className={mode === 'words' ? 'on' : ''} data-mode="words" onClick={() => setModeOverride('words')}>
-          단어 삽입
+          Words in Korean
         </button>
         <button type="button" className={mode === 'sequential' ? 'on' : ''} data-mode="sequential" onClick={() => setModeOverride('sequential')}>
-          한·영 순차
+          Korean, then English
         </button>
       </div>
 
@@ -488,7 +488,7 @@ function LetterReader({ letterId, onClose }: { letterId: string; onClose: () => 
             <p>{chosen?.label}</p>
             {chosen?.detail && <p className="letter-detail">{chosen.detail}</p>}
             {progressLetter?.replyText && <p>{progressLetter.replyText}</p>}
-            {progressLetter?.difficulty && <p>난이도 평가 {progressLetter.difficulty}</p>}
+            {progressLetter?.difficulty && <p>Difficulty rating {progressLetter.difficulty}</p>}
             {lastProficiencyNotice && (
               <p className="proficiency-confirm" data-proficiency-confirm="true" role="status">
                 {lastProficiencyNotice} {proficiencyStarText(progress.englishProficiency)} Lv. {progress.englishProficiency}

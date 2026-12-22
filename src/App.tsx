@@ -192,25 +192,30 @@ function HomeScreen() {
 }
 
 /** Entry to the Verona campaign: the current mission, its goal and one Continue button. */
+/** "1 card", "3 cards". */
+function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`
+}
+
 function VeronaGate() {
   const { state, openStory } = useGame()
   const verona = veronaOf(state)
   const cleared = verona.clearedMissions.includes(VERONA_M1)
   const started = verona.currentMissionId === VERONA_M1 && verona.currentScreenId !== null && verona.currentScreenId !== TUTORIAL_SCREENS[0]
-  const status = cleared ? '미션 1 완료 · Juliet을 만났다' : verona.introDone ? '목표: Juliet을 만나라' : '서막 · Prologue'
+  const status = cleared ? 'Mission 1 cleared · You met Juliet' : verona.introDone ? 'Goal: Meet Juliet' : 'Prologue'
   return (
     <section className="panel verona-gate" aria-label="Verona">
       <div className="verona-gate-copy">
         <p className="kicker">Verona · Romeo and Juliet</p>
-        <h2>{cleared ? '미션 1 완료' : verona.introDone ? '미션 1' : '이야기의 시작'}</h2>
+        <h2>{cleared ? 'Mission 1 cleared' : verona.introDone ? 'Mission 1' : 'The story begins'}</h2>
         <small>{status}</small>
       </div>
       {(verona.introDone || cleared) && <HelixMeter helix={helixOf(state)} compact />}
       {cleared ? (
-        <p className="verona-gate-next">미션 2는 곧 열립니다</p>
+        <p className="verona-gate-next">Mission 2 opens soon</p>
       ) : (
         <button type="button" className="btn gold" onClick={openStory}>
-          {started ? '이어하기' : '시작하기'}
+          {started ? 'Continue' : 'Start'}
         </button>
       )}
     </section>
@@ -281,7 +286,7 @@ function MyCards() {
             </div>
             <div className="person-body">
               <h3>{ARIA.name}</h3>
-              <small>스승 · 미션 편지를 보냅니다</small>
+              <small>Master · Sends your mission letters</small>
             </div>
           </div>
         </article>
@@ -340,8 +345,8 @@ function ProfileScreen() {
   const skillCount = (state.skills ?? []).length
   const nextLine =
     progress.level >= MAX_LEVEL
-      ? 'Peerless Scholar · 최고 레벨'
-      : `Lv. ${progress.level + 1}까지 ${toNext.toLocaleString()} XP${cleared ? '' : ` · Verona 미션 1을 깨면 +${VERONA_M1_XP}`}`
+      ? 'Peerless Scholar · Top level'
+      : `${toNext.toLocaleString()} XP to Lv. ${progress.level + 1}${cleared ? '' : ` · Clear Verona Mission 1 for +${VERONA_M1_XP}`}`
 
   return (
     <div className="stack profile-page">
@@ -362,7 +367,7 @@ function ProfileScreen() {
         <p className="profile-next">{nextLine}</p>
         {verona.introDone && <HelixMeter helix={helixOf(state)} />}
         <p className="profile-counts">
-          카드 {cardCount}장 · 기술 {skillCount}개 · 문장 {progress.sentencesRead}개
+          {plural(cardCount, 'card')} · {plural(skillCount, 'skill')} · {plural(progress.sentencesRead, 'sentence')}
         </p>
       </section>
 
@@ -371,7 +376,7 @@ function ProfileScreen() {
       <MyCards />
 
       <button type="button" className="btn ghost details-toggle" aria-expanded={details} onClick={() => setDetails((value) => !value)}>
-        {details ? '간단히 보기' : '자세히 보기'}
+        {details ? 'Show less' : 'Show details'}
       </button>
       {details && <ProfileDetails />}
     </div>
@@ -735,9 +740,9 @@ function ProfileDetails() {
       {DEV_MODE && <PreviewLevelBar />}
       <section className="panel axis-panel">
         <header className="panel-head">
-          <h2>모은 것</h2>
+          <h2>Collection</h2>
         </header>
-        <p>문장 {progress.sentencesRead}개 · 카드 {CARDS.filter((card) => (CLUBS_ENABLED || card.kind !== 'professor') && state.cards[card.id]?.unlocked).length}장 · 책 {progress.booksUnlocked}권 · 명언 {progress.quotesUnlocked}개</p>
+        <p>{plural(progress.sentencesRead, 'sentence')} · {plural(CARDS.filter((card) => (CLUBS_ENABLED || card.kind !== 'professor') && state.cards[card.id]?.unlocked).length, 'card')} · {plural(progress.booksUnlocked, 'book')} · {plural(progress.quotesUnlocked, 'quote')}</p>
         <p>{state.pagesCollected} Pages</p>
       </section>
       <section className="panel">

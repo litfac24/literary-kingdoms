@@ -81,13 +81,13 @@ export function grantSkill(state: GameState, skillId: string): { state: GameStat
           quote,
           author: skill.line.speaker ? `${skill.line.speaker} · William Shakespeare` : 'William Shakespeare',
           work: `Romeo and Juliet ${source}`.trim(),
-          note: `Skill: ${skill.en} (${skill.ko})`,
+          note: `Skill: ${skill.en}`,
           savedAt: now,
         },
       ],
     }
   }
-  return { state: next, toasts: [toast('New skill', `${skill.en} · ${skill.ko}`, 'quote')] }
+  return { state: next, toasts: [toast('New skill', skill.en, 'quote')] }
 }
 
 export function evolveSkill(state: GameState, from: string, to: string): { state: GameState; toasts: ToastItem[] } {

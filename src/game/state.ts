@@ -79,8 +79,8 @@ export function createStarterState(): GameState {
       pride: { pagesRead: 0, lastReadAt: 1 },
     },
     unlockedQuotes: ['aesop-1', 'aesop-2', 'hamlet-1'],
-    cards: baseCards(['hamlet']),
-    activeCardId: 'hamlet',
+    cards: baseCards([]),
+    activeCardId: null,
     lifeTokens: 0,
     exams: {
       prelim: emptyExam(),
@@ -357,7 +357,7 @@ export function collectPage(state: GameState, bookId: string, rating = 3): { sta
   next = { ...next, englishProficiency: rated.level, proficiencyHistory: rated.history }
   const toasts: ToastItem[] = [
     toast(`+${PAGE_XP} XP`, `${book.title} · page collected`, 'xp'),
-    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+    toast('English level', `Lv. ${rated.level}`, 'level'),
   ]
 
   if (page.quoteId && !next.unlockedQuotes.includes(page.quoteId)) {
@@ -580,7 +580,7 @@ export function replyToLetter(
   next = addXp(next, xp, 'mailbox')
   const toasts: ToastItem[] = [
     toast('Letter answered', `+${xp} XP · +1 Bond`, 'xp'),
-    toast('영어 능숙도', `Lv. ${rated.level}`, 'level'),
+    toast('English level', `Lv. ${rated.level}`, 'level'),
   ]
   const afterLevel = levelFromXp(next.xp).level
   if (afterLevel > beforeLevel) {

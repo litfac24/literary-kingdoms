@@ -145,7 +145,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const next = celebrationFrom(before, after)
     if (next) setCelebration(next)
     if (DEV_MODE && (after.proficiencyHistory ?? []).length !== (before.proficiencyHistory ?? []).length) {
-      setLastProficiencyNotice(`영어 능숙도 Lv. ${after.englishProficiency}로 갱신되었습니다.`)
+      setLastProficiencyNotice(`English level updated to ${after.englishProficiency}.`)
     }
   }
 

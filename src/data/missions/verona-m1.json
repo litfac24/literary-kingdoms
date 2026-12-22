@@ -36,10 +36,7 @@
         "ko": "똑같이 명망 높은 두 가문이, 우리 이야기의 무대인 아름다운 베로나에 있다.",
         "source": "Prologue"
       },
-      "tutorialHint": {
-        "original": "Tap a line to switch between Korean and English.",
-        "ko": "문장을 탭하면 한국어와 영어로 바꿔 볼 수 있습니다."
-      }
+      "tutorialTip": "Tap a line to see it in modern English or Korean."
     },
     {
       "id": "s4",
@@ -70,9 +67,9 @@
         {
           "id": "defiance",
           "text": {
-            "original": "Defiance",
-            "ko": "저항",
-            "modernEn": "Breaking the rules for a goal you believe is noble."
+            "original": "Love",
+            "ko": "사랑",
+            "modernEn": "Following your heart's desire, even against your name."
           },
           "helixSet": {
             "honor": 40,
@@ -92,8 +89,10 @@
         }
       ],
       "tutorialHint": {
-        "original": "Your choices move the Honor–Defiance bar at the top.",
-        "ko": "선택에 따라 위쪽의 명예·저항 막대가 움직입니다."
+        "original": "Choose, and watch the balance sway: / Which way leans thy heart today?",
+        "modernEn": "Make your choice, and watch the balance tip. Which way is your heart leaning today?",
+        "ko": "선택하라, 그리고 저울이 기우는 것을 지켜보라. 오늘 네 마음은 어느 쪽으로 기우느냐?",
+        "speaker": "Queen Mab"
       }
     },
     {
@@ -111,10 +110,7 @@
           "ko": "수락"
         }
       },
-      "tutorialHint": {
-        "original": "Missions arrive as letters. Accept one to start it.",
-        "ko": "미션은 편지로 도착합니다. 수락하면 미션이 시작됩니다."
-      }
+      "tutorialTip": "Missions arrive as letters. Accept one to begin."
     },
     {
       "id": "s6",
