@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { CARD_BY_ID } from '../data/catalog'
 import { ARIA } from '../data/letters'
 import { layersOf, splitIntoCards, useMission, type TextLayer } from '../game/mission'
-import { markOpeningShown, prefersReducedMotion, type OpeningMode } from '../game/opening'
+import { markOpeningShown, prefersReducedMotion } from '../game/opening'
 import { VERONA_M1, veronaOf } from '../game/verona'
 import { useGame } from './GameContext'
 import { Portrait } from './Insignia'
@@ -23,7 +23,6 @@ const FULL: Record<Exclude<Step, 'quill' | 'read'>, number> = {
   open: 700,
   puff: 700,
 }
-const SHORT_DOOR = 1200
 const QUILL_MS_PER_CHAR = 38
 const QUILL_MAX_MS = 3400
 
@@ -61,47 +60,6 @@ function useOpeningLetter(): { text: TextLayer | null; exit: OpeningExit; skipEx
   return { text: aria, exit: 'story', skipExit: 'story', cta: verona.currentScreenId ? 'Continue' : 'Begin' }
 }
 
-function speechLang(key: 'ko' | 'modernEn' | 'original'): string {
-  return key === 'ko' ? 'ko-KR' : 'en-GB'
-}
-
-/** Browser speech for now; a recorded voice can replace it later. */
-function useReadAloud() {
-  const [speaking, setSpeaking] = useState(false)
-  const [blocked, setBlocked] = useState(false)
-  const supported = typeof window !== 'undefined' && 'speechSynthesis' in window
-  useEffect(() => () => {
-    if (supported) window.speechSynthesis.cancel()
-  }, [supported])
-  return {
-    supported,
-    speaking,
-    blocked,
-    speak(text: string, lang: string) {
-      if (!supported) return
-      const utterance = new SpeechSynthesisUtterance(text)
-      utterance.lang = lang
-      utterance.rate = 0.92
-      utterance.onstart = () => {
-        setSpeaking(true)
-        setBlocked(false)
-      }
-      utterance.onend = () => setSpeaking(false)
-      // Most browsers refuse speech before the first tap; the Read aloud button then starts it.
-      utterance.onerror = (event) => {
-        setSpeaking(false)
-        if (event.error === 'not-allowed') setBlocked(true)
-      }
-      window.speechSynthesis.cancel()
-      window.speechSynthesis.speak(utterance)
-    },
-    stop() {
-      if (supported) window.speechSynthesis.cancel()
-      setSpeaking(false)
-    },
-  }
-}
-
 function QuillGlyph() {
   return (
     <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true">
@@ -112,18 +70,16 @@ function QuillGlyph() {
   )
 }
 
-export function Opening({ mode, onDone }: { mode: OpeningMode; onDone: (exit: OpeningExit) => void }) {
+/** Plays once: parade, door, sealed letter, seal in smoke, the Talking Quill writes, the letter to read. No voice for now. */
+export function Opening({ onDone }: { onDone: (exit: OpeningExit) => void }) {
   const { displayProficiency } = useGame()
   const [reduced] = useState(prefersReducedMotion)
-  const [step, setStep] = useState<Step>(reduced ? 'read' : mode === 'full' ? 'parade' : 'door')
+  const [step, setStep] = useState<Step>(reduced ? 'read' : 'parade')
   const [written, setWritten] = useState(0)
   const letter = useOpeningLetter()
-  const voice = useReadAloud()
-  const spokeRef = useRef(false)
 
   // The quill writes the first card of the letter in the player's first layer.
   const firstLayer = letter.text ? layersOf(letter.text, displayProficiency)[0] : null
-  const fullLayer = firstLayer?.value ?? ''
   const firstCard = letter.text ? layersOf(splitIntoCards(letter.text)[0], displayProficiency)[0]?.value ?? '' : ''
   const quillMs = Math.min(QUILL_MAX_MS, Math.max(900, firstCard.length * QUILL_MS_PER_CHAR))
 
@@ -137,14 +93,14 @@ export function Opening({ mode, onDone }: { mode: OpeningMode; onDone: (exit: Op
       timer = window.setTimeout(() => setStep(next), ms)
     }
     if (step === 'parade') after(FULL.parade, 'door')
-    else if (step === 'door') after(mode === 'full' ? FULL.door : SHORT_DOOR, mode === 'full' ? 'table' : 'read')
+    else if (step === 'door') after(FULL.door, 'table')
     else if (step === 'table') after(FULL.table, 'seal')
     else if (step === 'seal') after(FULL.seal, 'open')
     else if (step === 'open') after(FULL.open, 'quill')
     else if (step === 'quill' && firstCard) after(quillMs + 400, 'puff')
     else if (step === 'puff') after(FULL.puff, 'read')
     return () => window.clearTimeout(timer)
-  }, [step, mode, firstCard, quillMs])
+  }, [step, firstCard, quillMs])
 
   // Typewriter for the quill step.
   useEffect(() => {
@@ -158,22 +114,12 @@ export function Opening({ mode, onDone }: { mode: OpeningMode; onDone: (exit: Op
     return () => window.clearInterval(id)
   }, [step, firstCard, quillMs])
 
-  // The letter reads itself aloud once it is written.
-  useEffect(() => {
-    if (step !== 'read' || !firstLayer || spokeRef.current) return
-    spokeRef.current = true
-    voice.speak(fullLayer, speechLang(firstLayer.key))
-  }, [step, firstLayer, fullLayer, voice])
-
-  const close = (exit: OpeningExit) => {
-    voice.stop()
-    onDone(exit)
-  }
+  const close = (exit: OpeningExit) => onDone(exit)
   const letterVisible = step !== 'parade' && step !== 'door'
   const sealed = step === 'table' || step === 'seal'
 
   return (
-    <div className={`opening opening-${mode} step-${step} ${reduced ? 'reduced' : ''}`} role="dialog" aria-modal="true" aria-label="Opening">
+    <div className={`opening step-${step} ${reduced ? 'reduced' : ''}`} role="dialog" aria-modal="true" aria-label="Opening">
       <button type="button" className="text-btn opening-skip" onClick={() => close(letter.skipExit)}>
         Skip
       </button>
@@ -199,13 +145,13 @@ export function Opening({ mode, onDone }: { mode: OpeningMode; onDone: (exit: Op
       {step !== 'parade' && (
         <div className="opening-room">
           <div className="room-table" aria-hidden="true" />
-          {(step === 'door' || (mode === 'full' && step === 'table')) && !reduced && (
+          {(step === 'door' || step === 'table') && !reduced && (
             <div className="room-door" aria-hidden="true">
               <span className="door-panel left" />
               <span className="door-panel right" />
             </div>
           )}
-          {letterVisible || mode === 'short' ? (
+          {letterVisible ? (
             <article className={`opening-letter parchment letter-sheet story-letter ${sealed ? 'sealed' : 'unsealed'}`} aria-live="polite">
               <header className="story-letter-head">
                 <span className={`wax-seal seal-professor ${step === 'seal' ? 'breaking' : ''}`} aria-hidden="true" />
@@ -234,15 +180,6 @@ export function Opening({ mode, onDone }: { mode: OpeningMode; onDone: (exit: Op
 
       {step === 'read' && (
         <footer className="opening-actions">
-          {voice.supported && letter.text && firstLayer && (
-            <button
-              type="button"
-              className="btn ghost opening-voice"
-              onClick={() => (voice.speaking ? voice.stop() : voice.speak(fullLayer, speechLang(firstLayer.key)))}
-            >
-              {voice.speaking ? 'Stop reading' : 'Read aloud'}
-            </button>
-          )}
           <button type="button" className="btn gold story-primary" onClick={() => close(letter.exit)}>
             <strong>{letter.cta}</strong>
           </button>

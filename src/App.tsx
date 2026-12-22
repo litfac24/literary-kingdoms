@@ -18,7 +18,7 @@ import { XpBurst } from './ui/Celebration'
 import { HelixMeter, StoryPlayer } from './ui/StoryPlayer'
 import { helixOf, VERONA_M1, veronaOf } from './game/verona'
 import { TUTORIAL_SCREENS } from './game/tutorial'
-import { openingModeForVisit, type OpeningMode } from './game/opening'
+import { shouldShowOpening } from './game/opening'
 import type { OpeningExit } from './ui/Opening'
 
 // The opening sequence loads in its own chunk, only when it plays.
@@ -61,9 +61,9 @@ function navTabFor(screen: Screen): Screen {
 
 function AppShell() {
   const game = useGame()
-  const [opening, setOpening] = useState<OpeningMode | null>(openingModeForVisit)
+  const [opening, setOpening] = useState(shouldShowOpening)
   const closeOpening = (exit: OpeningExit) => {
-    setOpening(null)
+    setOpening(false)
     game.setScreen('home')
     if (exit === 'story') game.openStory()
   }
@@ -178,7 +178,7 @@ function AppShell() {
       {game.storyOpen && !opening && <StoryPlayer missionId={VERONA_M1} />}
       {opening && (
         <Suspense fallback={<div className="opening" aria-busy="true" />}>
-          <Opening mode={opening} onDone={closeOpening} />
+          <Opening onDone={closeOpening} />
         </Suspense>
       )}
       {CLUBS_ENABLED && game.quillOpen && <QuillModal />}

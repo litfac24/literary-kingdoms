@@ -1,28 +1,24 @@
 /**
- * The opening sequence: the full version once per browser, a short version (door + letter) on
- * later visits, nothing on reloads within the same visit. `?opening=full|short|off` forces a mode.
+ * The opening sequence plays once per browser, the first time the game is opened.
+ * After that the game opens straight on Home (Hyeri, 2026-12-22: keep it simple).
+ * `?opening=on|off` forces it for testing.
  */
-export type OpeningMode = 'full' | 'short'
-
 const SEEN_KEY = 'literary-kingdoms-opening'
-const SESSION_KEY = 'literary-kingdoms-opening-session'
 
-export function openingModeForVisit(): OpeningMode | null {
+export function shouldShowOpening(): boolean {
   try {
     const forced = new URLSearchParams(window.location.search).get('opening')
-    if (forced === 'off') return null
-    if (forced === 'full' || forced === 'short') return forced
-    if (window.sessionStorage.getItem(SESSION_KEY)) return null
-    return window.localStorage.getItem(SEEN_KEY) ? 'short' : 'full'
+    if (forced === 'off') return false
+    if (forced === 'on') return true
+    return !window.localStorage.getItem(SEEN_KEY)
   } catch {
-    return null
+    return false
   }
 }
 
-/** Called when the opening starts, so a reload in the same visit does not replay it. */
+/** Called when the opening starts, so it never plays again in this browser. */
 export function markOpeningShown(): void {
   try {
-    window.sessionStorage.setItem(SESSION_KEY, '1')
     window.localStorage.setItem(SEEN_KEY, '1')
   } catch {
     // Storage may be unavailable (private mode); the opening may then show again.
