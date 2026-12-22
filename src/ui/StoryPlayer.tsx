@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { ARIA } from '../data/letters'
 import { SKILL_BY_ID, SKILL_TERMS } from '../data/skills'
 import { CARD_BY_ID, CARDS } from '../data/catalog'
-import { CARD_XP } from '../game/state'
+import { CARD_XP, cardCanUnlock } from '../game/state'
 import { layersOf, splitIntoCards, useMission, type Mission, type MissionChoice, type MissionScreen, type TextLayer } from '../game/mission'
 import { helixOf, missionLetterId, VERONA_M1, veronaOf, type ScreenCommit } from '../game/verona'
 import type { Helix, ToastItem } from '../types'
@@ -550,7 +550,9 @@ function ScanScreen({ screen, nextScreenId, level, skills, onCommit, onScanWrong
 
 function ClearedScreen({ screen, level, barNode, onFinish, levelUp }: ScreenProps) {
   const rewards = screen.rewards
-  const card = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
+  const rewardCard = rewards?.unlockCard ? CARD_BY_ID[rewards.unlockCard] : null
+  // Character cards are on hold, so the Juliet card is not offered as a reward for now.
+  const card = rewardCard && cardCanUnlock(rewardCard) ? rewardCard : null
   const skill = rewards?.skill ? SKILL_BY_ID[rewards.skill] : null
   // Real XP: the mission reward plus the usual card-unlock XP (Juliet's card unlocks with the clear).
   const missionXp = rewards?.xp ?? 0

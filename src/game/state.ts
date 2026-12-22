@@ -11,7 +11,7 @@ import type {
   UnlockRule,
   XpSource,
 } from '../types'
-import { CLUBS_ENABLED } from './flags'
+import { CHARACTER_CARDS_ENABLED, CLUBS_ENABLED } from './flags'
 import { cumulativeXpForLevel, levelFromXp, rankForLevel, starLevelFromCards } from './xp'
 import {
   applyProficiencyRating,
@@ -300,6 +300,11 @@ export function toast(title: string, detail: string, tone: ToastItem['tone']): T
   return { id: `${Date.now()}-${Math.random().toString(16).slice(2)}`, title, detail, tone }
 }
 
+/** False for a card that cannot be earned yet (character cards are on hold). */
+export function cardCanUnlock(card: CardDef): boolean {
+  return CHARACTER_CARDS_ENABLED || card.kind !== 'character'
+}
+
 export function refreshUnlocks(state: GameState): { state: GameState; toasts: ToastItem[] } {
   const toasts: ToastItem[] = []
   let next = { ...state, books: { ...state.books }, cards: { ...state.cards } }
@@ -314,7 +319,7 @@ export function refreshUnlocks(state: GameState): { state: GameState; toasts: To
 
   for (const card of CARDS) {
     const current = next.cards[card.id]
-    if (!current.unlocked && isUnlocked(next, card.unlock)) {
+    if (!current.unlocked && cardCanUnlock(card) && isUnlocked(next, card.unlock)) {
       next.cards[card.id] = { unlocked: true, level: 1, stars: card.rarity === 'legendary' ? 3 : card.rarity === 'epic' ? 2 : 1 }
       next = addXp(next, CARD_XP, 'cards')
       next.starXp += CARD_XP
