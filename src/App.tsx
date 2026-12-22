@@ -5,7 +5,7 @@ import { CLUB_BY_ID, CLUBS, SAMPLE_STANDINGS } from './data/clubs'
 import { mentorPicks } from './data/recommendations'
 import { examPassMark, examQuestionCount, examTimeLimit, shuffleQuestions } from './data/questions'
 import { SORTING_QUESTIONS } from './data/sorting'
-import { CARD_XP, examUnlocked, isUnlocked, quotesForBook, unlockGoal, unlockHint, bookProgressPercent } from './game/state'
+import { CARD_XP, cardCanUnlock, examUnlocked, isUnlocked, quotesForBook, unlockGoal, unlockHint, bookProgressPercent } from './game/state'
 import { CLUBS_ENABLED, DEV_MODE, visibleClubId } from './game/flags'
 import { curvePoints, MAX_LEVEL } from './game/xp'
 import type { ClubId, ExamId, LibraryTab, Screen } from './types'
@@ -286,7 +286,7 @@ function MyCards() {
   const shown = CARDS.filter((card) => CLUBS_ENABLED || card.kind !== 'professor')
   const collected = shown.filter((card) => state.cards[card.id]?.unlocked).sort(byCanonicalLevel)
   const locked = shown
-    .filter((card) => !state.cards[card.id]?.unlocked)
+    .filter((card) => !state.cards[card.id]?.unlocked && cardCanUnlock(card))
     // Story cards first (the current mission's reward), then the gentlest goals.
     .sort((a, b) => Number(b.unlock.type === 'campaign') - Number(a.unlock.type === 'campaign') || a.canonicalLevel - b.canonicalLevel)
     .slice(0, 3)
@@ -347,7 +347,8 @@ function MyCards() {
   )
 }
 
-const VERONA_M1_XP = 50 + CARD_XP // mission reward (verona-m1.json) + Juliet's card
+// Mission reward (verona-m1.json), plus Juliet's card when character cards can be earned.
+const VERONA_M1_XP = 50 + (cardCanUnlock(CARD_BY_ID.juliet) ? CARD_XP : 0)
 
 /** Profile: who you are, one level, the current mission, your cards; the rest behind "자세히 보기". */
 function ProfileScreen() {
