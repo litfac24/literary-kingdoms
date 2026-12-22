@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { BOOKS, BOOK_BY_ID, CARD_BY_ID, CARDS, QUOTE_BY_ID, byCanonicalLevel } from './data/catalog'
 import { clubAdvice, dialogueFor, greetingFor } from './data/dialogue'
 import { CLUB_BY_ID, CLUBS, SAMPLE_STANDINGS } from './data/clubs'
@@ -18,6 +18,11 @@ import { XpBurst } from './ui/Celebration'
 import { HelixMeter, StoryPlayer } from './ui/StoryPlayer'
 import { helixOf, VERONA_M1, veronaOf } from './game/verona'
 import { TUTORIAL_SCREENS } from './game/tutorial'
+import { openingModeForVisit, type OpeningMode } from './game/opening'
+import type { OpeningExit } from './ui/Opening'
+
+// The opening sequence loads in its own chunk, only when it plays.
+const Opening = lazy(() => import('./ui/Opening').then((module) => ({ default: module.Opening })))
 
 /** Fame label from the card's Google Books Ngram rank (shown in the card detail only, never as a level). */
 function fameLabel(canonicalLevel: number): string {
@@ -56,6 +61,12 @@ function navTabFor(screen: Screen): Screen {
 
 function AppShell() {
   const game = useGame()
+  const [opening, setOpening] = useState<OpeningMode | null>(openingModeForVisit)
+  const closeOpening = (exit: OpeningExit) => {
+    setOpening(null)
+    game.setScreen('home')
+    if (exit === 'story') game.openStory()
+  }
   const { state, progress, screen } = game
   const title = game.profileCardId ? 'Card Profile' : SCREEN_TITLE[screen]
   const xpPct = progress.xpForLevel === 0 ? 100 : Math.round((progress.xpIntoLevel / progress.xpForLevel) * 100)
@@ -164,7 +175,12 @@ function AppShell() {
 
       {game.readerBookId && <ReaderModal bookId={game.readerBookId} />}
       {game.visitCardId && <VisitModal cardId={game.visitCardId} />}
-      {game.storyOpen && <StoryPlayer missionId={VERONA_M1} />}
+      {game.storyOpen && !opening && <StoryPlayer missionId={VERONA_M1} />}
+      {opening && (
+        <Suspense fallback={<div className="opening" aria-busy="true" />}>
+          <Opening mode={opening} onDone={closeOpening} />
+        </Suspense>
+      )}
       {CLUBS_ENABLED && game.quillOpen && <QuillModal />}
       {game.celebration && <XpBurst celebration={game.celebration} onDone={game.clearCelebration} />}
       <div className="toast-stack" aria-live="polite">

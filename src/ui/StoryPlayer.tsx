@@ -83,7 +83,7 @@ export function Speaker({ name }: { name: string }) {
 }
 
 /** A long line shown as consecutive cards of at most two sentences ("Next" reveals the next card). */
-function CardedText({ text, level }: { text: TextLayer; level: number }) {
+export function CardedText({ text, level }: { text: TextLayer; level: number }) {
   const cards = splitIntoCards(text)
   const [index, setIndex] = useState(0)
   const last = index >= cards.length - 1

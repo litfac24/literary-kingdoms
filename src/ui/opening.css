@@ -1,0 +1,245 @@
+/* Opening sequence: parade → door → letter on the table → seal → quill → read aloud.
+   Art here is CSS placeholder art (door, table, smoke, silhouette) until real assets exist. */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #2a2033 0%, #0c0a12 70%);
+  color: #f4ead2;
+  padding: 56px 18px 24px;
+}
+.opening-skip {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 5;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #f0dd9a;
+}
+
+/* 1. Parade: figures cross from left to right in three rows */
+.opening-parade {
+  position: absolute;
+  inset: 0;
+}
+.opening-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 16%;
+  text-align: center;
+  font-family: var(--font-display, serif);
+  font-size: 1.9rem;
+  letter-spacing: 0.04em;
+  color: #f0dd9a;
+  animation: opening-fade 4.2s ease both;
+}
+.opening-title .kicker {
+  display: block;
+  font-size: 0.8rem;
+}
+.parade-figure {
+  position: absolute;
+  left: 0;
+  top: calc(34% + var(--row) * 15%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 86px;
+  transform: translateX(-120px);
+  animation: parade-walk 3.2s cubic-bezier(0.35, 0.1, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 0.15s);
+}
+.parade-figure img,
+.parade-figure .portrait-fallback {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  min-height: 0;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font-size: 1.1rem;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #c9a24a;
+  box-shadow: 0 0 18px rgba(201, 162, 74, 0.35);
+}
+.parade-figure.villain img,
+.parade-figure.villain .portrait-fallback {
+  border-color: #8d2f3a;
+  box-shadow: 0 0 18px rgba(141, 47, 58, 0.55);
+}
+.parade-figure small {
+  font-size: 0.72rem;
+  text-align: center;
+  color: #e9dcc0;
+}
+.silhouette-shape {
+  display: block;
+  width: 64px;
+  height: 64px;
+  border-radius: 50% 50% 46% 46%;
+  background: #050407;
+  box-shadow: 0 0 22px rgba(141, 47, 58, 0.7);
+  clip-path: polygon(50% 0, 64% 18%, 80% 8%, 76% 32%, 100% 100%, 0 100%, 24% 32%, 20% 8%, 36% 18%);
+}
+@keyframes parade-walk {
+  from { transform: translateX(-120px); }
+  to { transform: translateX(calc(100vw + 40px)); }
+}
+@keyframes opening-fade {
+  0% { opacity: 0; }
+  20%, 80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 2. The reading room: door, table, letter */
+.opening-room {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.room-table {
+  position: absolute;
+  left: -18px;
+  right: -18px;
+  bottom: -24px;
+  height: 46%;
+  background: linear-gradient(180deg, #5a3a22, #3a2414);
+  border-top: 3px solid #7a5232;
+  border-radius: 18px 18px 0 0;
+}
+.room-door {
+  position: absolute;
+  inset: -56px -18px -24px;
+  z-index: 3;
+  display: flex;
+  perspective: 900px;
+}
+.door-panel {
+  flex: 1;
+  background: repeating-linear-gradient(90deg, #4a2f1b 0 22px, #42291a 22px 24px), #4a2f1b;
+  border: 2px solid #2a1a10;
+  animation: door-open 1.2s ease-in both;
+}
+.door-panel.left { transform-origin: left center; }
+.door-panel.right { transform-origin: right center; --dir: -1; }
+@keyframes door-open {
+  0% { transform: rotateY(0); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: rotateY(calc(var(--dir, 1) * -100deg)); opacity: 0; }
+}
+.opening-full.step-table .room-door { display: none; }
+
+.opening-letter {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 220px;
+  padding: 18px;
+  animation: letter-settle 0.6s ease both;
+}
+.opening-letter.sealed {
+  min-height: 120px;
+  transform: scale(0.86);
+}
+.step-open .opening-letter {
+  animation: letter-unfold 0.7s ease both;
+}
+@keyframes letter-settle {
+  from { opacity: 0; transform: translateY(18px) scale(0.86); }
+  to { opacity: 1; }
+}
+@keyframes letter-unfold {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+.wax-seal.breaking {
+  animation: seal-break 1s ease forwards;
+}
+@keyframes seal-break {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.15) rotate(-8deg); }
+  100% { transform: scale(0.2) rotate(20deg); opacity: 0; }
+}
+.smoke {
+  position: absolute;
+  pointer-events: none;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(230, 225, 215, 0.75), rgba(230, 225, 215, 0) 70%);
+  filter: blur(2px);
+  animation: smoke-puff 1s ease-out forwards;
+}
+.smoke-seal { left: 4px; top: 4px; }
+.smoke-quill { width: 64px; height: 64px; display: inline-block; vertical-align: middle; position: relative; }
+@keyframes smoke-puff {
+  from { transform: scale(0.3); opacity: 0.9; }
+  to { transform: scale(1.8); opacity: 0; }
+}
+.opening-writing {
+  font-size: 1.15rem;
+  line-height: 1.6;
+  margin: 14px 0 0;
+  color: #2a1d12;
+}
+.talking-quill {
+  display: inline-block;
+  vertical-align: bottom;
+  margin-left: 2px;
+  animation: quill-bob 0.5s ease-in-out infinite alternate;
+}
+@keyframes quill-bob {
+  from { transform: translateY(0) rotate(-6deg); }
+  to { transform: translateY(-6px) rotate(6deg); }
+}
+
+/* 3. Actions */
+.opening-actions {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 16px;
+  position: relative;
+  z-index: 4;
+}
+.opening-actions .story-primary {
+  width: 100%;
+  min-height: 56px;
+}
+.opening-actions .text-btn {
+  align-self: center;
+  min-height: 44px;
+  color: #e9dcc0;
+}
+
+/* Reduced motion: no movement, the room and the finished letter appear at once */
+.opening.reduced *,
+.opening.reduced *::before,
+.opening.reduced *::after {
+  animation: none !important;
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .opening *,
+  .opening *::before,
+  .opening *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
