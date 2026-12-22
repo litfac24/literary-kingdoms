@@ -8,6 +8,13 @@ import type { ClubId } from '../types'
  */
 export const CLUBS_ENABLED = false
 
+/**
+ * Character cards wait for their art (Hyeri, 2026-12-22): none can be earned until
+ * she brings them in. Saves that already hold one keep it (save version 1).
+ * Author cards are not affected. Flip this to let character cards unlock again.
+ */
+export const CHARACTER_CARDS_ENABLED = false
+
 /** Test controls (demo switcher, level and library previews) appear only with ?dev=1. */
 export const DEV_MODE = (() => {
   try {
