@@ -118,6 +118,8 @@ const STATUS_TEXT: Record<string, string> = {
 function OnlineBlock() {
   const online = useOnline()
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
   if (!online.user) {
     return (
       <div className="online-block">
@@ -148,14 +150,34 @@ function OnlineBlock() {
           Sign out
         </button>
         {!confirmDelete ? (
-          <button type="button" className="text-btn" onClick={() => setConfirmDelete(true)}>
-            Delete my online data
+          <button
+            type="button"
+            className="text-btn"
+            onClick={() => {
+              setDeleteError(false)
+              setConfirmDelete(true)
+            }}
+          >
+            Delete my account
           </button>
         ) : (
           <span className="delete-confirm">
-            Delete your online save and suggestions? Your save on this device stays.
-            <button type="button" className="btn ghost" onClick={() => void online.deleteOnlineData().then(() => setConfirmDelete(false))}>
-              Delete
+            Delete your account, online save and translation suggestions? This cannot be undone. Your save on this device stays.
+            <button
+              type="button"
+              className="btn ghost"
+              disabled={deleting}
+              onClick={() => {
+                setDeleting(true)
+                setDeleteError(false)
+                online
+                  .deleteAccount()
+                  .then(() => setConfirmDelete(false))
+                  .catch(() => setDeleteError(true))
+                  .finally(() => setDeleting(false))
+              }}
+            >
+              {deleting ? 'Deleting…' : 'Delete account'}
             </button>
             <button type="button" className="text-btn" onClick={() => setConfirmDelete(false)}>
               Cancel
@@ -163,6 +185,11 @@ function OnlineBlock() {
           </span>
         )}
       </div>
+      {deleteError && (
+        <p className="save-message error" role="alert">
+          Could not delete your account. Nothing was changed. Please try again.
+        </p>
+      )}
     </div>
   )
 }
@@ -179,8 +206,12 @@ export function PrivacySheet() {
     setError(null)
     try {
       await action()
-    } catch {
-      setError('Could not start sign-in. Please try again.')
+    } catch (problem) {
+      setError(
+        problem instanceof Error && problem.name === 'EmailLimitError'
+          ? 'Too many sign-in emails were sent just now. Please try again in a while, or continue with Google.'
+          : 'Could not start sign-in. Please try again.',
+      )
     }
   }
   return (
@@ -192,7 +223,7 @@ export function PrivacySheet() {
           <li>If you sign in, we keep your sign-in email and your game save, so you can continue on another device.</li>
           <li>Translation suggestions you send to Master Aria are kept with your account.</li>
           <li>Nothing else is collected. No ads, and your data is not sold or shared.</li>
-          <li>You can delete your online data at any time in Profile.</li>
+          <li>You can delete your account and online data at any time in Profile.</li>
         </ul>
         <p className="privacy-link">
           <a href="/privacy.html" target="_blank" rel="noopener">

@@ -215,9 +215,9 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
         setConflict(null)
         await sync(user, keep)
       },
-      deleteOnlineData: async () => {
+      deleteAccount: async () => {
         if (!user) return
-        await (await api()).deleteOnlineData(user.id)
+        await (await api()).deleteAccount()
         await (await api()).signOut()
         writeMeta(null)
         setUser(null)

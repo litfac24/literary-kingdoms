@@ -96,3 +96,23 @@ create or replace view public.research_saves with (security_invoker = true) as
   join public.profiles p on p.id = s.user_id
   where p.research_consent;
 revoke all on public.research_saves from anon, authenticated;
+
+-- Players delete their own account (Profile > Delete my account).
+-- Removes the sign-in account; the save, profile and suggestions go with it (on delete cascade).
+-- Runs with the owner's rights, but only ever for the player who calls it.
+create or replace function public.delete_my_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'Not signed in' using errcode = '42501';
+  end if;
+  delete from public.translation_suggestions where user_id = me;
+  delete from public.saves where user_id = me;
+  delete from public.profiles where id = me;
+  delete from auth.users where id = me;
+end;
+$$;
+revoke all on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;

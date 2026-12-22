@@ -51,10 +51,18 @@ export async function onAuthChange(callback: (user: OnlineUser | null) => void):
   return () => data.subscription.unsubscribe()
 }
 
+/** Thrown when the sign-in email service refuses more emails for now. */
+export class EmailLimitError extends Error {
+  override name = 'EmailLimitError'
+}
+
 export async function sendMagicLink(email: string): Promise<void> {
   const client = await getClient()
   const { error } = await client.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectUrl(), shouldCreateUser: true } })
-  if (error) throw error
+  if (!error) return
+  const status = (error as { status?: number }).status
+  if (status === 429 || /rate limit/i.test(error.message)) throw new EmailLimitError(error.message)
+  throw error
 }
 
 export async function signInWithGoogle(): Promise<void> {
@@ -117,14 +125,12 @@ export async function submitSuggestion(input: { lineId: string; suggestion: stri
 }
 
 /** Deletes the player's online save, suggestions and profile. The sign-in account itself stays until removed by the team. */
-export async function deleteOnlineData(userId: string): Promise<void> {
+/**
+ * Deletes the player's sign-in account and all their online data (save, suggestions, profile)
+ * through the delete_my_account database function. The save on the device is not touched.
+ */
+export async function deleteAccount(): Promise<void> {
   const client = await getClient()
-  for (const [table, column] of [
-    ['translation_suggestions', 'user_id'],
-    ['saves', 'user_id'],
-    ['profiles', 'id'],
-  ] as const) {
-    const { error } = await client.from(table).delete().eq(column, userId)
-    if (error) throw error
-  }
+  const { error } = await client.rpc('delete_my_account')
+  if (error) throw error
 }

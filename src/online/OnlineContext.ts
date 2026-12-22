@@ -26,7 +26,8 @@ export interface OnlineValue {
   signOut: () => Promise<void>
   setConsent: (consent: boolean) => Promise<void>
   resolveConflict: (keep: 'device' | 'online') => Promise<void>
-  deleteOnlineData: () => Promise<void>
+  /** Deletes the sign-in account and all online data. The save on this device stays. */
+  deleteAccount: () => Promise<void>
   suggest: (input: { lineId: string; suggestion: string; reason: string }) => Promise<void>
 }
 

@@ -17,7 +17,7 @@ Profile → **Your save**:
 - **Research consent:** a separate opt-in, off by default, that can be changed in Profile.
 - **What is stored:** the save (`saves`), a profile row with the research-consent flag (`profiles`), and translation suggestions for Master Aria's letters (`translation_suggestions`). Sign-in data is kept by Supabase Auth.
 - **Schema:** `supabase/schema.sql` creates the tables and the row-level security policies. Each player can read and write only their own rows.
-- **Deleting data:** "Delete my online data" removes the save, suggestions and profile. Only the sign-in account stays; the team can remove it in the Supabase dashboard (Authentication → Users) on request.
+- **Deleting an account:** Profile → "Delete my account" (with a confirm step) calls the database function `delete_my_account()`. It removes the player's sign-in account, save, suggestions and profile. The save on the device stays. The function only ever acts on the signed-in player who calls it.
 - **Load size:** the Supabase library is loaded only when a player signs in or already has a session. Players who never sign in do not download it.
 
 ### Sync rule
@@ -55,7 +55,36 @@ They are never committed (see `.env.example`). The anon key is public by design;
    1. Go to Site configuration → Environment variables and add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
    2. Go to Deploys → Trigger deploy → Clear cache and deploy site.
 
-Supabase's built-in email sender allows only a few sign-in emails per hour. Before many players use email sign-in, add your own email service under Authentication → Emails → SMTP settings.
+### Updating the database
+
+`supabase/schema.sql` is safe to run again. After this branch adds a change (such as `delete_my_account`), open SQL Editor → New query, paste the whole file again and press Run.
+
+### Sign-in emails (own email service)
+
+Supabase's built-in sender allows only a few sign-in emails per hour and is meant for testing. Before real players use email sign-in, connect an email service. Until then email sign-in works as it is; if the limit is reached, players see "Too many sign-in emails were sent just now. Please try again in a while, or continue with Google."
+
+Two ways, both free at this size:
+
+- **A. A dedicated project Gmail (no domain needed; simplest).**
+  1. Create the project Gmail, turn on 2-Step Verification, then create an App password (Google Account → Security → App passwords).
+  2. In Supabase: Authentication → Emails → SMTP Settings → Enable custom SMTP.
+     - Host `smtp.gmail.com`, port `465`
+     - Username: the project Gmail; password: the App password
+     - Sender email: the project Gmail; sender name: `Literary Kingdoms`
+  3. Gmail sends up to about 500 emails a day. Fine for a class or a pilot.
+- **B. An email-delivery service (Resend, Brevo or similar).** Better for many players, but it needs a domain you own (for example `literarykingdoms.org`) to send from. Create the account, verify the domain, then enter the host, port, username and password the service gives you in the same SMTP Settings page.
+
+Then:
+
+1. Authentication → Rate Limits: raise "emails per hour" (for example to 100).
+2. Authentication → Emails → Templates: paste `supabase/email-templates/magic-link.html` into both **Magic Link** and **Confirm signup**. Subject: `Your Literary Kingdoms sign-in link`.
+3. Send yourself a sign-in link from the game to check it arrives.
+
+Enter passwords only in Supabase, never in chat or in the repository.
+
+### Contact email
+
+`public/privacy.html` has a placeholder, `[project contact email — to be added]`, in its Contact section. Replace the span with `<a href="mailto:ADDRESS">ADDRESS</a>` when the address is chosen, and use the same address as the user support email on Google's consent screen.
 
 ### Publishing Google sign-in
 
