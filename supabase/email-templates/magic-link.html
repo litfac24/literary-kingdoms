@@ -1,0 +1,21 @@
+<!--
+  Literary Kingdoms: sign-in email.
+  Paste into Supabase: Authentication > Emails > Templates, in BOTH "Magic Link" and "Confirm signup".
+  Subject: Your Literary Kingdoms sign-in link
+  {{ .ConfirmationURL }} is filled in by Supabase. Keep it exactly as written.
+-->
+<div style="margin:0;padding:24px;background:#070d18;font-family:Georgia,'Times New Roman',serif;color:#f4ead2;">
+  <div style="max-width:480px;margin:0 auto;padding:28px 24px;background:#0c1428;border:1px solid #d4af37;border-radius:12px;">
+    <p style="margin:0 0 6px;font-size:13px;letter-spacing:0.08em;text-transform:uppercase;color:#d4af37;">The Literary Kingdoms</p>
+    <h1 style="margin:0 0 16px;font-size:24px;font-weight:normal;color:#f0dd9a;">Your sign-in link</h1>
+    <p style="margin:0 0 20px;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:15px;line-height:1.6;color:#e6dcc3;">
+      Tap the button to sign in and keep your progress online. The link works once and expires soon.
+    </p>
+    <p style="margin:0 0 24px;">
+      <a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:12px 22px;background:#d4af37;color:#070d18;border-radius:8px;text-decoration:none;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:600;">Sign in to Literary Kingdoms</a>
+    </p>
+    <p style="margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-size:13px;line-height:1.5;color:#a99c80;">
+      If you did not ask to sign in, ignore this email. Nothing happens without the link.
+    </p>
+  </div>
+</div>

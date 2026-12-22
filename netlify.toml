@@ -1,5 +1,10 @@
 # Netlify build settings: production deploys and a deploy preview for every pull request.
-# The app is a static Vite build: no backend, no login, no environment variables.
+# The app is a static Vite build. Online save (optional) needs two environment variables,
+# set in the Netlify UI (Site configuration > Environment variables), never in this file:
+#   VITE_SUPABASE_URL       the Supabase project URL
+#   VITE_SUPABASE_ANON_KEY  the Supabase anon (public) key
+# Vite builds them into the page, so redeploy after setting them. Without them the game
+# runs exactly as before, with no sign-in.
 
 [build]
   command = "npm run build"
